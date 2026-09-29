@@ -18,7 +18,7 @@ LW, FS = fp.SVG["stroke_pt"], 8
 fill, edge = fp.pair("blue")
 rng = np.random.default_rng(8)
 
-groups = ["Ctrl", "MFF KO", "DRP1 KO", "MFF + DRP1"]
+groups = ["Ctrl", "KO 1", "KO 2", "DKO"]
 values = np.array([17.8, 43.6, 29.4, 51.7])
 err = np.array([2.0, 4.1, 3.2, 5.0])
 comparisons = [(0, 1, "**"), (0, 2, "*"), (0, 3, "***")]
@@ -51,6 +51,6 @@ ax.set_xlim(*xlim)
 ax.set_xticks(x)
 ax.set_xticklabels(groups, fontsize=FS, rotation=30, ha="right",
                    rotation_mode="anchor")
-ax.set_ylabel("Cell death (%)", fontsize=10)
+ax.set_ylabel("Value (%)", fontsize=10)
 ft.finish(ax, frame="L")
 ft.save(fig, os.path.join(OUT, "ex12_bar_pairwise"))

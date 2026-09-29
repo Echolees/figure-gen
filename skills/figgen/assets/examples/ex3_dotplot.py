@@ -19,53 +19,53 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 DOT = fp.DOTS
 FS = 8
 
-ONTOLOGIES = ["BP", "CC", "MF"]
-# 6 terms per direction (12 rows) - same density as a real GO panel; a sparse
+ONTOLOGIES = ["I", "II", "III"]
+# 6 terms per direction (12 rows) - same density as a real enrichment panel; a sparse
 # 6-row example made the panels look empty and unreadable
 TERMS = {
-    "BP": [("UP", "leukocyte cell-cell adhesion", 119),
-           ("UP", "regulation of T cell activation", 108),
-           ("UP", "leukocyte proliferation", 96),
-           ("UP", "fatty acid metabolic process", 74),
-           ("UP", "lymphocyte proliferation", 71),
-           ("DN", "extracellular matrix organization", 96),
-           ("DN", "renal system development", 88),
-           ("DN", "mesenchyme development", 61),
-           ("DN", "kidney development", 55),
-           ("DN", "extracellular structure organization", 92),
-           ("UP", "leukocyte cell-cell adhesion reg.", 84),
-           ("DN", "extracellular encapsulating structure", 58)],
-    "CC": [("UP", "oxidoreductase complex", 41),
-           ("UP", "myelin sheath", 37),
-           ("UP", "immunoglobulin complex", 34),
-           ("UP", "apical plasma membrane", 44),
-           ("UP", "cluster of actin-based cell projections", 52),
-           ("UP", "brush border", 29),
-           ("DN", "collagen-containing extracellular matrix", 88),
-           ("DN", "basement membrane", 44),
-           ("DN", "collagen trimer", 33),
-           ("DN", "sarcolemma", 31),
-           ("DN", "cell leading edge", 39),
-           ("DN", "membrane microdomain", 36)],
-    "MF": [("UP", "active transmembrane transporter activity", 172),
-           ("UP", "secondary active transmembrane transporter", 141),
-           ("UP", "active monoatomic ion transmembrane transporter", 132),
-           ("UP", "antigen binding", 39),
-           ("UP", "lyase activity", 33),
-           ("UP", "non-membrane spanning protein tyrosine kinase", 47),
-           ("DN", "extracellular matrix structural constituent", 96),
-           ("DN", "growth factor binding", 78),
-           ("DN", "extracellular matrix binding", 55),
-           ("DN", "glycosaminoglycan binding", 51),
-           ("DN", "cell adhesion molecule binding", 45),
-           ("DN", "heparin binding", 29)],
+    "I": [("UP", "process 01", 119),
+           ("UP", "process 02", 108),
+           ("UP", "process 03", 96),
+           ("UP", "process 04", 74),
+           ("UP", "process 05", 71),
+           ("DN", "process 06", 96),
+           ("DN", "process 07", 88),
+           ("DN", "process 08", 61),
+           ("DN", "process 09", 55),
+           ("DN", "process 10", 92),
+           ("UP", "process 11", 84),
+           ("DN", "process 12", 58)],
+    "II": [("UP", "process 13", 41),
+           ("UP", "process 14", 37),
+           ("UP", "process 15", 34),
+           ("UP", "process 16", 44),
+           ("UP", "process 17", 52),
+           ("UP", "process 18", 29),
+           ("DN", "process 19", 88),
+           ("DN", "process 20", 44),
+           ("DN", "process 21", 33),
+           ("DN", "process 22", 31),
+           ("DN", "process 23", 39),
+           ("DN", "process 24", 36)],
+    "III": [("UP", "process 25", 172),
+           ("UP", "process 26", 141),
+           ("UP", "process 27", 132),
+           ("UP", "process 28", 39),
+           ("UP", "process 29", 33),
+           ("UP", "process 30", 47),
+           ("DN", "process 31", 96),
+           ("DN", "process 32", 78),
+           ("DN", "process 33", 55),
+           ("DN", "process 34", 51),
+           ("DN", "process 35", 45),
+           ("DN", "process 36", 29)],
 }
 
 # vertical overflow: width stays 130 mm (2 units), height is what the three
 # stacked 12-row panels plus their x-axis labels actually need
 W, H = 130.0, 195.0
 body = 40.0
-LAYOUT = {"BP": (60.0, 154.0), "CC": (60.0, 90.0), "MF": (60.0, 26.0)}
+LAYOUT = {"I": (60.0, 154.0), "II": (60.0, 90.0), "III": (60.0, 26.0)}
 fig = ft.new_figure(W, H)
 counts_all = [c for rows in TERMS.values() for _, _, c in rows]
 c_min, c_max = min(counts_all), max(counts_all)
@@ -97,9 +97,9 @@ for k, ont in enumerate(ONTOLOGIES):
     ax.set_ylim(-0.7, len(rows) - 0.3)
     # leave room for the marker radius so the outermost dot is never clipped
     ax.set_xlim(0, max(xs) * 1.12)
-    ax.set_xlabel("$-\\log_{10}$ BH-adjusted $p$", fontsize=10)
+    ax.set_xlabel("$-\\log_{10}$ adjusted $p$", fontsize=10)
     ft.finish(ax, frame="L")
-    ax.text(1.0, 1.06, "GO %s" % ont, transform=ax.transAxes, fontsize=FS,
+    ax.text(1.0, 1.06, "Set %s" % ont, transform=ax.transAxes, fontsize=FS,
             ha="right", va="bottom", color="#404040")
 
 # compact legend: both rows right-aligned to the plot edge, in the bottom margin

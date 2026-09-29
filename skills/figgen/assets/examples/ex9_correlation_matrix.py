@@ -22,7 +22,8 @@ HM = fp.HEATMAP
 LW = fp.SVG["stroke_pt"]
 FS = 8
 
-labels = ["Npc1a", "Npc1b", "Npc2", "Abca1", "Abcg1", "Srebf2", "Hmgcr", "Soat1"]
+labels = ["Gene 1", "Gene 2", "Gene 3", "Gene 4",
+          "Gene 5", "Gene 6", "Gene 7", "Gene 8"]
 rng = np.random.default_rng(9)
 base = rng.normal(0, 1, (60, len(labels)))
 base[:, 1] += 0.8 * base[:, 0]
@@ -58,7 +59,7 @@ axcb.set_xticklabels(["-1", "0", "+1"])
 axcb.tick_params(axis="x", length=2.8, width=LW, labelsize=FS, pad=1.5)
 for side in axcb.spines.values():
     side.set_linewidth(LW)
-axcb.text(-0.03, 0.5, "Spearman $r$", transform=axcb.transAxes, fontsize=FS,
+axcb.text(-0.03, 0.5, "Correlation $r$", transform=axcb.transAxes, fontsize=FS,
           ha="right", va="center")
 
 ft.save(fig, os.path.join(OUT, "ex9_correlation_matrix"))

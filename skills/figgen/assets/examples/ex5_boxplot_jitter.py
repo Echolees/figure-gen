@@ -19,8 +19,8 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 rng = np.random.default_rng(4)
 LW = fp.SVG["stroke_pt"]
 
-markers = ["Npc1a", "Abca1", "Srebf2", "Hmgcr"]
-conditions = [("10D", fp.PASTELS["blue"]), ("1M", fp.PASTELS["yellow"])]
+markers = ["Gene 1", "Gene 2", "Gene 3", "Gene 4"]
+conditions = [("A", fp.PASTELS["blue"]), ("B", fp.PASTELS["yellow"])]
 effect = [0.15, 0.55, 0.95, 0.35]
 pvals = ["p = 0.42", "p = 0.008", "p = 3e-4", "p = 0.11"]
 
@@ -48,7 +48,7 @@ for mi, txt in enumerate(pvals):
 
 ax.set_xticks(np.arange(len(markers)))
 ax.set_xticklabels(markers, fontsize=8)
-ax.set_ylabel("log$_2$ (VST counts)", fontsize=10)
+ax.set_ylabel("log$_2$ (signal)", fontsize=10)
 ax.set_ylim(5.5, 12.3)
 ft.finish(ax, frame="L")
 

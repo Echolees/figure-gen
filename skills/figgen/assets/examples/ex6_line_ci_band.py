@@ -37,8 +37,8 @@ for name, (pastel, mean) in series.items():
     ax.annotate(name, (time[-1], mean[-1]), xytext=(4, 0), textcoords="offset points",
                 fontsize=8, va="center", ha="left", color="black")
 
-ax.set_xlabel("Time after isolation (h)", fontsize=10)
-ax.set_ylabel("Normalised signal", fontsize=10)
+ax.set_xlabel("Time (h)", fontsize=10)
+ax.set_ylabel("Signal (a.u.)", fontsize=10)
 ax.set_xlim(-2, 56)
 ax.set_ylim(0.25, 1.12)
 ax.set_xticks(time)

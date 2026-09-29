@@ -18,8 +18,8 @@ import figgen_palette as fp           # noqa: E402
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 LW = fp.SVG["stroke_pt"]
 
-terms = ["Sterol uptake", "Esterification", "SREBP sensing", "Bile acid synthesis",
-         "Oxysterol clearance", "Efflux / secretion", "FXR-FGF15 axis", "Hedgehog signalling"]
+terms = ["Pathway 1", "Pathway 2", "Pathway 3", "Pathway 4",
+         "Pathway 5", "Pathway 6", "Pathway 7", "Pathway 8"]
 est = np.array([0.82, 0.44, -0.31, 0.65, -0.52, 0.28, -0.74, 0.12])
 lo = est - np.array([0.34, 0.22, 0.18, 0.29, 0.26, 0.15, 0.31, 0.20])
 hi = est + np.array([0.34, 0.22, 0.18, 0.29, 0.26, 0.15, 0.31, 0.20])
@@ -47,7 +47,7 @@ ax.set_yticks(y)
 ax.set_yticklabels(terms, fontsize=8)
 ax.set_xlim(-X_LIM, X_LIM)
 ax.set_xticks([-1.0, -0.5, 0, 0.5, 1.0])
-ax.set_xlabel("log$_2$ fold change (1M / 10day)", fontsize=10)
+ax.set_xlabel("log$_2$ fold change (B / A)", fontsize=10)
 ax.set_ylim(-0.6, len(terms) - 0.4)
 for side in ("top", "right", "left"):
     ax.spines[side].set_visible(False)
@@ -58,7 +58,7 @@ ax.tick_params(axis="y", length=0, pad=3)
 # the two side labels are centred on their own half of a symmetric x axis, so
 # they are mirror images about the dashed reference line at 0
 trans_x = ax.get_xaxis_transform()
-for x_centre, label in ((-X_LIM / 2, "10D"), (X_LIM / 2, "1M")):
+for x_centre, label in ((-X_LIM / 2, "A"), (X_LIM / 2, "B")):
     ax.text(x_centre, 1.02, label, transform=trans_x, fontsize=8, ha="center",
             va="bottom", color="#404040")
 ft.save(fig, os.path.join(OUT, "ex7_forest_plot"))

@@ -4,7 +4,7 @@
 换图型（柱状 / 箱线 / 散点 / 热图 / 富集点图 / 森林图 / 生存曲线 / 相关矩阵 / 堆叠组成）时风格不漂移；
 每张图导出前自动跑校验器，不通过就直接报错。
 
-![13 个模板总览](skills/figgen/assets/previews/figgen_examples.png)
+> 成品预览：`skills/figgen/assets/previews/`（13 张单图 + 1 张总览，仅作文件引用，不在本页内嵌图片）。
 
 ## 安装
 
@@ -12,7 +12,7 @@
 
 ```
 $skill-installer   →  install from another repo
-repo: <your-name>/FigGen
+repo: Echolees/FigGen
 path: skills/figgen
 ```
 
@@ -21,7 +21,7 @@ path: skills/figgen
 ### 方式 2 · 直接 clone 到技能目录
 
 ```powershell
-git clone https://github.com/<your-name>/FigGen.git "$env:USERPROFILE\.codex\skills\figgen"
+git clone https://github.com/Echolees/FigGen.git "$env:USERPROFILE\.codex\skills\figgen"
 ```
 
 注意：**目标目录名必须是 `figgen`**（技能名要求全小写；仓库名 `FigGen` 只是显示名）。

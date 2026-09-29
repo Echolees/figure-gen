@@ -19,8 +19,8 @@ SC = fp.SCATTER
 rng = np.random.default_rng(7)
 
 # --- synthetic stand-ins for the real tables ---------------------------------
-pca = {"WT_10D": (rng.normal(-55, 1.1, 4), rng.normal(0, 2.5, 4)),
-       "WT_1M": (rng.normal(56, 1.1, 4), rng.normal(0, 6.0, 4))}
+pca = {"Group A": (rng.normal(-55, 1.1, 4), rng.normal(0, 2.5, 4)),
+       "Group B": (rng.normal(56, 1.1, 4), rng.normal(0, 6.0, 4))}
 lfc = rng.normal(0, 3.0, 4000)      # keep the bundled example light; real data is usually denser
 p = 10 ** (-np.abs(lfc) * rng.uniform(2, 30, lfc.size))
 ns = np.abs(lfc) < 1
@@ -32,15 +32,15 @@ fig = ft.new_figure(W, H)
 # a - PCA
 axa = ft.panel(fig, W, H, left=14, bottom=78, width=44, height=40)
 for grp, (px, py) in pca.items():
-    pastel = fp.PASTELS["blue"] if grp == "WT_10D" else fp.PASTELS["yellow"]
+    pastel = fp.PASTELS["blue"] if grp == "Group A" else fp.PASTELS["yellow"]
     axa.scatter(px, py, s=SC["s_few"], facecolor=pastel["fill"],
                 edgecolor=pastel["edge"], linewidths=SC["edge_lw"],
                 alpha=SC["alpha_few"], zorder=3)
 axa.axhline(0, color="#BBBBBB", lw=0.5, dashes=(2.1, 1.4))
 axa.axvline(0, color="#BBBBBB", lw=0.5, dashes=(2.1, 1.4))
-axa.text(0.05, 0.90, "10D (n = 4)", transform=axa.transAxes, fontsize=8,
+axa.text(0.05, 0.90, "A (n = 4)", transform=axa.transAxes, fontsize=8,
          ha="left", va="center")
-axa.text(0.95, 0.10, "1M (n = 4)", transform=axa.transAxes, fontsize=8,
+axa.text(0.95, 0.10, "B (n = 4)", transform=axa.transAxes, fontsize=8,
          ha="right", va="center")
 axa.set_xlabel("PC1 (96.1%)", fontsize=10)
 axa.set_ylabel("PC2 (1.8%)", fontsize=10)
@@ -58,9 +58,9 @@ for mask, pastel in ((down, fp.PASTELS["blue"]), (up, fp.PASTELS["yellow"])):
                 linewidths=SC["edge_lw"], alpha=SC["alpha_sig"], zorder=2)
 axb.axvline(-1, color="black", lw=0.5, dashes=(2.1, 1.4))
 axb.axvline(1, color="black", lw=0.5, dashes=(2.1, 1.4))
-axb.set_xlabel("log$_2$ FC (1M / 10day)", fontsize=10)
+axb.set_xlabel("log$_2$ FC (B / A)", fontsize=10)
 axb.set_ylabel("$-\\log_{10}$ $p$", fontsize=10)
-axb.text(0.97, 0.96, "up in 1M: %s\ndown in 1M: %s"
+axb.text(0.97, 0.96, "up in B: %s\ndown in B: %s"
          % ("{:,}".format(int(up.sum())), "{:,}".format(int(down.sum()))),
          transform=axb.transAxes, fontsize=8, ha="right", va="top", linespacing=1.4)
 ft.finish(axb, frame="box")

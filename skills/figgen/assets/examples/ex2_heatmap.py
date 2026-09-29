@@ -28,7 +28,7 @@ block = np.concatenate([np.ones(4), -np.ones(4)])
 z = np.outer(rng.normal(0.9, 0.35, rows), block) + rng.normal(0, 0.45, (rows, cols))
 z = np.clip(z, HM["clip"][0], HM["clip"][1])
 genes = ["Gene%02d" % (i + 1) for i in range(rows)]
-labels = ["10D_%d" % (i + 1) for i in range(4)] + ["1M_%d" % (i + 1) for i in range(4)]
+labels = ["A_%d" % (i + 1) for i in range(4)] + ["B_%d" % (i + 1) for i in range(4)]
 cmap = LinearSegmentedColormap.from_list("figgen_div", HM["stops"])
 
 # whole-figure ratio ~0.96: matrix + group strip + colour bar + labels
@@ -58,8 +58,8 @@ axg.add_patch(plt.Rectangle((0, 0), 8, 1, facecolor="none", edgecolor="#404040",
 axg.set_xlim(0, cols)
 axg.set_ylim(0, 1)
 axg.axis("off")
-axg.text(2, 1.5, "WT_10D", ha="center", va="bottom", fontsize=FS, color="black")
-axg.text(6, 1.5, "WT_1M", ha="center", va="bottom", fontsize=FS, color="black")
+axg.text(2, 1.5, "Group A", ha="center", va="bottom", fontsize=FS, color="black")
+axg.text(6, 1.5, "Group B", ha="center", va="bottom", fontsize=FS, color="black")
 
 # colour bar: horizontal, under the matrix, exactly as wide as the matrix
 axcb = ft.panel(fig, W, H, left=22, bottom=10, width=36, height=3.0)

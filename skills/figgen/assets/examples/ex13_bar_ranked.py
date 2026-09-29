@@ -17,8 +17,8 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 LW, FS = fp.SVG["stroke_pt"], 8
 fill, edge = fp.pair("blue")
 
-labels = ["Sterol uptake", "Esterification", "SREBP sensing", "Bile acid",
-          "Efflux", "Oxysterol"]
+labels = ["Pathway 1", "Pathway 2", "Pathway 3", "Pathway 4",
+          "Pathway 5", "Pathway 6"]
 values = np.array([1.95, 1.72, 1.56, 1.41, 1.30, 1.18])
 stars = ["***", "**", "*", "*", "ns", "ns"]
 y = np.arange(len(labels))[::-1]
@@ -41,7 +41,7 @@ ax.set_yticklabels(labels, fontsize=FS)
 ax.set_ylim(*ylim)                        # 1 mm pad above/below the bar block
 ax.set_xlim(0, 2.6)
 ax.set_xticks(np.arange(0, 2.5, 0.5))
-ax.set_xlabel("Fold enrichment", fontsize=10)
+ax.set_xlabel("Score", fontsize=10)
 ax.tick_params(axis="x", labelsize=FS, length=2.8, width=LW, pad=2)
 ax.tick_params(axis="y", length=0, pad=3)
 for side in ("top", "right", "left"):

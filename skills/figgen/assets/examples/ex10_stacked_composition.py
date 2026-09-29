@@ -19,9 +19,9 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 LW = fp.SVG["stroke_pt"]
 FS = 8
 
-conditions = ["10D", "2 wk", "1M"]
-classes = [("Enterocyte", fp.PASTELS["blue"]), ("Goblet", fp.PASTELS["yellow"]),
-           ("TA", fp.PASTELS["green"]), ("Stem", fp.PASTELS["purple"])]
+conditions = ["Cond 1", "Cond 2", "Cond 3"]
+classes = [("Class 1", fp.PASTELS["blue"]), ("Class 2", fp.PASTELS["yellow"]),
+           ("Class 3", fp.PASTELS["green"]), ("Class 4", fp.PASTELS["purple"])]
 parts = np.array([[54, 68, 61],
                   [18, 14, 17],
                   [20, 12, 15],
@@ -50,7 +50,7 @@ ax.set_xticks(x)
 # a 6.0 mm slot cannot hold a 4-character horizontal label -> rotate (as ex11/ex12)
 ax.set_xticklabels(conditions, fontsize=FS, rotation=30, ha="right",
                    rotation_mode="anchor")
-ax.set_ylabel("Cell composition (%)", fontsize=10)
+ax.set_ylabel("Composition (%)", fontsize=10)
 ax.set_ylim(0, 100)
 ax.set_yticks([0, 25, 50, 75, 100])
 ft.finish(ax, frame="L")
