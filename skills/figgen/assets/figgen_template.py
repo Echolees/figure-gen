@@ -1,0 +1,244 @@
+"""Shared helpers for FigGen figure scripts.
+
+Every figure script should start from these helpers so that sizing, axes
+furniture, line widths and the export/verify step are identical across batches:
+
+    import os, sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    import figgen_template as ft
+    import figgen_palette as fp
+
+    fig = ft.new_figure(85, 72)                       # final printed size, mm
+    ax = ft.panel(fig, 85, 72, left=14, bottom=14, width=56, height=42)
+    ...
+    ft.finish(ax, frame="L")                          # "L" | "box" | "none"
+    ft.save(fig, "out/my_figure")                     # writes SVG + PNG and runs the checker
+
+All lengths in this module are millimetres (canvas) or points (text/strokes).
+"""
+
+import os
+import subprocess
+import sys
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+import figgen_palette as fp
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STYLE = os.path.join(HERE, "figgen_style.mplstyle")
+CHECKER = os.path.normpath(os.path.join(HERE, "..", "scripts", "svg_style.py"))
+
+plt.style.use(STYLE)          # importing the module already applies the house style
+
+# convenience re-exports: the low-level palette helpers stay usable from either
+# module, so a figure script only has to import figgen_template
+apply_axes_style = fp.apply_axes_style
+bar_with_error = fp.bar_with_error
+p_annotation = fp.p_annotation
+panel_label = fp.panel_label
+
+
+def mm(value):
+    """Millimetres -> inches (for figsize)."""
+    return value / 25.4
+
+
+def new_figure(width_mm, height_mm):
+    """Blank canvas at the final printed size."""
+    return plt.figure(figsize=(mm(width_mm), mm(height_mm)))
+
+
+def panel(fig, canvas_w_mm, canvas_h_mm, left, bottom, width, height):
+    """Axes placed by millimetres from the bottom-left of the canvas."""
+    return fig.add_axes([left / canvas_w_mm, bottom / canvas_h_mm,
+                         width / canvas_w_mm, height / canvas_h_mm])
+
+
+def finish(ax, frame="L", tick_len=None, fontsize=8, label_color="black"):
+    """Apply the reference axis furniture: L-frame / box / no frame."""
+    tick_len = 4.2 if frame == "box" else 2.8 if tick_len is None else tick_len
+    fp.apply_axes_style(ax, frame=frame, label_color=label_color)
+    for side in ("left", "bottom", "top", "right"):
+        if ax.spines[side].get_visible():
+            ax.spines[side].set_linewidth(fp.SVG["stroke_pt"])
+            ax.spines[side].set_color(label_color)
+    ax.tick_params(direction="out", length=tick_len, width=0.5, labelsize=fontsize,
+                   pad=2.0, color=label_color, labelcolor=label_color)
+    ax.set_axisbelow(True)
+    return ax
+
+
+def letter(ax, char, dx=0.0, dy=1.03):
+    """Bold lower-case panel letter at the top-left of the axes."""
+    return ax.text(dx, dy, char, transform=ax.transAxes, fontsize=8,
+                   fontweight="bold", va="bottom", ha="left")
+
+
+def dot_sizes(counts, c_min, c_max):
+    """Map Count -> dot area using the FigGen DOT range."""
+    import numpy as np
+    counts = np.asarray(counts, dtype=float)
+    span = max(c_max - c_min, 1)
+    return fp.DOTS["s_min"] + (counts - c_min) / span * (fp.DOTS["s_max"] - fp.DOTS["s_min"])
+
+
+def bar_geometry(n_categories, n_series=1):
+    """Fixed bar geometry for a bar panel (see fp.BAR).
+
+    Returns (panel_width_mm, bar_width, offset, xlim): place the axes with
+    `panel_width_mm`, apply `xlim`, and draw each bar with `bar_width` at
+    `x` (single series) or `x +/- offset` (n_series > 1). One data unit is one
+    category slot, so the bar width in mm never changes.
+    """
+    slot = fp.bar_slot_mm(n_series)
+    width = fp.BAR["width_mm"] / slot
+    offset = (fp.BAR["width_mm"] + fp.BAR["inner_gap_mm"]) / 2.0 / slot if n_series > 1 else 0.0
+    pad = fp.BAR["pad_mm"] / slot
+    x_lo = -width / 2.0 - pad                     # 1 mm from the y axis to the first bar
+    x_hi = (n_categories - 1) + width / 2.0 + pad  # 1 mm from the last bar to the axis end
+    return (x_hi - x_lo) * slot, width, offset, (x_lo, x_hi)
+
+
+def hbar_geometry(n_rows):
+    """Fixed geometry for a ranked horizontal bar panel:
+    (panel_height_mm, thickness, ylim) - 1 mm pad at both ends (see bar_geometry)."""
+    pitch = fp.BAR["h_thickness_mm"] + fp.BAR["h_gap_mm"]
+    thickness = fp.BAR["h_thickness_mm"] / pitch
+    pad = fp.BAR["pad_mm"] / pitch
+    y_lo = -thickness / 2.0 - pad
+    y_hi = (n_rows - 1) + thickness / 2.0 + pad
+    return (y_hi - y_lo) * pitch, thickness, (y_lo, y_hi)
+
+
+def _text_mm(text, fontsize):
+    """Rough Arial advance width in mm (good enough for legend spacing)."""
+    return 0.60 * fontsize * 0.3528 * len(str(text))
+
+
+def legend_strip(fig, canvas_w, canvas_h, right_mm, bottom_mm, direction_items,
+                 size_counts=None, size_values=None, fontsize=8,
+                 height_mm=13.0, marker_s=16.0):
+    """Compact two-line legend, right-aligned to `right_mm`.
+
+    Row 1: colour legend ("up" / "down").  Row 2: size legend ("Count" + reference
+    dots).  Both rows are right-aligned so the block hugs the plot edge instead of
+    floating in the middle of the bottom margin.
+    """
+    ax = panel(fig, canvas_w, canvas_h, left=0, bottom=bottom_mm,
+               width=canvas_w, height=height_mm)
+    ax.set_xlim(0, canvas_w)
+    ax.set_ylim(0, height_mm)
+    ax.axis("off")
+    y_top, y_bot = height_mm * 0.72, height_mm * 0.26
+
+    x = right_mm
+    for label, pastel in reversed(list(direction_items)):
+        ax.text(x, y_top, label, fontsize=fontsize, va="center", ha="right")
+        x -= _text_mm(label, fontsize) + 1.0
+        ax.scatter([x], [y_top], s=marker_s, facecolor=pastel["fill"],
+                   edgecolor=pastel["edge"], linewidths=0.5)
+        x -= marker_s ** 0.5 * 0.35 + 1.6
+
+    if size_counts:
+        x = right_mm
+        for count, size in reversed(list(zip(size_counts, size_values))):
+            label = str(count)
+            ax.text(x, y_bot, label, fontsize=fontsize, va="center", ha="right")
+            x -= _text_mm(label, fontsize) + 1.0
+            ax.scatter([x], [y_bot], s=size, facecolor=fp.PASTELS["blue"]["fill"],
+                       edgecolor=fp.PASTELS["blue"]["edge"], linewidths=0.5)
+            x -= size ** 0.5 * 0.35 + 1.8
+        ax.text(x - 0.5, y_bot, "Count", fontsize=fontsize, va="center", ha="right")
+    return ax
+
+
+def legend_rows(fig, canvas_w, canvas_h, right_mm, bottom_mm, rows, fontsize=8,
+                row_mm=3.6, pad_mm=0.8, marker_s=16.0):
+    """Multi-row legend for narrow canvases: each row of (label, pastel) pairs is
+    right-aligned to `right_mm`, so a 4-class legend fits a 35 mm-wide figure."""
+    rows = [r for r in rows if r]
+    height_mm = pad_mm + len(rows) * row_mm
+    ax = panel(fig, canvas_w, canvas_h, left=0, bottom=bottom_mm,
+               width=canvas_w, height=height_mm)
+    ax.set_xlim(0, canvas_w)
+    ax.set_ylim(0, height_mm)
+    ax.axis("off")
+    for i, row in enumerate(rows):
+        y = height_mm * (1 - (i + 0.5) / len(rows))
+        x = right_mm
+        for label, pastel in reversed(list(row)):
+            ax.text(x, y, label, fontsize=fontsize, va="center", ha="right")
+            x -= _text_mm(label, fontsize) + 1.0
+            ax.scatter([x], [y], s=marker_s, facecolor=pastel["fill"],
+                       edgecolor=pastel["edge"], linewidths=0.5)
+            x -= marker_s ** 0.5 * 0.35 + 1.6
+    return ax
+
+
+def sig_star(ax, x, y, label, fontsize=8, gap_mm=None, **kw):
+    """Significance label ('ns', '*', '**', '***') above a bar / error bar.
+
+    The mapping (e.g. * p<0.05, ** p<0.01, *** p<0.001) belongs in the figure
+    caption. `gap_mm` defaults to the fixed SIG["star_gap_mm"] (1 mm = 2.835 pt).
+    """
+    gap = fp.SIG["star_gap_mm"] if gap_mm is None else gap_mm
+    return ax.annotate(label, xy=(x, y), xytext=(0, gap * 2.835),
+                       textcoords="offset points", ha="center", va="bottom",
+                       fontsize=fontsize, **kw)
+
+
+def sig_line(ax, x, y, label, width=None, gap_mm=None, fontsize=8, lw=None, **kw):
+    """Significance marker used by the house style: a plain horizontal rule with the
+    label centred right above it (no end stubs).
+
+    `width` is the rule length in data units (use the fixed bar width so the rule
+    matches the bar); `gap_mm` is the fixed star-to-rule distance.
+    """
+    lw = fp.SIG["line_lw"] if lw is None else lw
+    half = (0.6 if width is None else width) / 2.0
+    ax.plot([x - half, x + half], [y, y], color="black", lw=lw,
+            solid_capstyle="butt", clip_on=False, zorder=5)
+    return sig_star(ax, x, y, label, fontsize=fontsize, gap_mm=gap_mm, **kw)
+
+
+def sig_compare(ax, x1, x2, y, label, gap_mm=None, fontsize=8, lw=None, **kw):
+    """Comparison marker between two bars: a plain horizontal rule (no stubs) with
+    the label centred above it."""
+    lw = fp.SIG["line_lw"] if lw is None else lw
+    ax.plot([x1, x2], [y, y], color="black", lw=lw, solid_capstyle="butt",
+            clip_on=False, zorder=5)
+    return sig_star(ax, (x1 + x2) / 2.0, y, label, fontsize=fontsize,
+                    gap_mm=gap_mm, **kw)
+
+
+def save(fig, stem, dpi=600, check=True, allow_opacity=False, quiet=False):
+    """Write <stem>.svg (master) + <stem>.png (preview) and verify the SVG.
+
+    The checker enforces 0.5 pt strokes, 8/10 pt Arial text, an unambiguous
+    canvas and no embedded raster. Pass allow_opacity=True for dense scatter
+    panels, where translucency is the documented exception.
+    """
+    folder = os.path.dirname(os.path.abspath(stem))
+    os.makedirs(folder, exist_ok=True)
+    svg_path, png_path = stem + ".svg", stem + ".png"
+    fig.savefig(svg_path)
+    fig.savefig(png_path, dpi=dpi)
+    plt.close(fig)
+    if not quiet:
+        print("wrote", svg_path)
+        print("wrote", png_path)
+    if check:
+        cmd = [sys.executable, CHECKER, "check", svg_path]
+        if allow_opacity:
+            cmd.append("--allow-opacity")
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        summary = [ln for ln in result.stdout.splitlines()
+                   if ln.startswith(("canvas", "strokes", "fonts", "result"))]
+        if not quiet:
+            print("\n".join(summary))
+        if result.returncode != 0:
+            raise SystemExit("FigGen check failed for %s" % svg_path)
+    return svg_path, png_path

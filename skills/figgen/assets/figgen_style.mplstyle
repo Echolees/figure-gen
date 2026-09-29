@@ -1,0 +1,97 @@
+# morz_svg.mplstyle -- SVG-first variant of the house style.
+# Absolute units only: every stroke is 0.5 pt, text is 8 pt (ticks/legend/notes)
+# or 10 pt (axis titles, panel letters, key annotations).
+# Set figsize to the FINAL printed size, e.g. figsize=(85/25.4, 85/25.4) for 85 mm.
+# Export with savefig("fig.svg"); do not rescale the SVG afterwards.
+
+# ---------- canvas: 1 SVG user unit == 1 pt ----------
+figure.facecolor: white
+figure.edgecolor: white
+figure.dpi: 150
+figure.autolayout: False
+savefig.facecolor: white
+savefig.edgecolor: white
+savefig.transparent: False
+savefig.dpi: 300
+savefig.bbox: standard
+savefig.pad_inches: 0.02
+svg.fonttype: none          # keep <text> editable, Arial referenced by name
+svg.image_inline: False
+pdf.fonttype: 42
+ps.fonttype: 42
+
+# ---------- typography: 8 / 10 pt only ----------
+font.family: sans-serif
+font.sans-serif: Arial, Helvetica, Liberation Sans, DejaVu Sans
+font.size: 8
+axes.titlesize: 10
+axes.labelsize: 10
+xtick.labelsize: 8
+ytick.labelsize: 8
+legend.fontsize: 8
+figure.titlesize: 10
+mathtext.fontset: custom
+mathtext.rm: Arial
+mathtext.it: Arial:italic
+mathtext.bf: Arial:bold
+
+# ---------- axes: 0.5 pt everywhere ----------
+axes.linewidth: 0.5
+axes.edgecolor: black
+axes.labelcolor: black
+axes.spines.top: False
+axes.spines.right: False
+axes.axisbelow: True
+axes.grid: False
+axes.labelpad: 2.5
+axes.titlepad: 3.0
+
+# ---------- ticks ----------
+xtick.direction: out
+ytick.direction: out
+xtick.major.size: 2.8
+ytick.major.size: 2.8
+xtick.major.width: 0.5
+ytick.major.width: 0.5
+xtick.major.pad: 2.0
+ytick.major.pad: 2.0
+xtick.minor.size: 1.5
+ytick.minor.size: 1.5
+xtick.minor.width: 0.5
+ytick.minor.width: 0.5
+xtick.color: black
+ytick.color: black
+xtick.top: False
+ytick.right: False
+
+# ---------- lines & markers ----------
+lines.linewidth: 0.5
+lines.markersize: 3.2
+lines.solid_capstyle: butt
+lines.solid_joinstyle: miter
+lines.dash_capstyle: butt
+lines.dashed_pattern: 2.1, 1.4
+lines.scale_dashes: False
+
+# ---------- error bars: cap width = 2 x capsize = 3 pt ----------
+errorbar.capsize: 1.5
+
+# ---------- patches / bars ----------
+patch.linewidth: 0.5
+patch.force_edgecolor: False
+
+# ---------- legend ----------
+legend.frameon: True
+legend.fancybox: False
+legend.framealpha: 1.0
+legend.facecolor: white
+legend.edgecolor: black
+legend.borderpad: 0.35
+legend.labelspacing: 0.3
+legend.handlelength: 1.4
+legend.handleheight: 0.8
+legend.handletextpad: 0.45
+legend.borderaxespad: 0.4
+
+# ---------- text ----------
+text.color: black
