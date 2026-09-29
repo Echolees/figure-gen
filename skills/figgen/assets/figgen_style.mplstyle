@@ -1,6 +1,6 @@
 # morz_svg.mplstyle -- SVG-first variant of the house style.
 # Absolute units only: every stroke is 0.5 pt, text is 8 pt (ticks/legend/notes)
-# or 10 pt (axis titles, panel letters, key annotations).
+# or 10 pt (axis titles, key annotations).
 # Set figsize to the FINAL printed size, e.g. figsize=(85/25.4, 85/25.4) for 85 mm.
 # Export with savefig("fig.svg"); do not rescale the SVG afterwards.
 

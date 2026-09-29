@@ -112,8 +112,8 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
 - One palette module per project; a new colour means editing `figgen_palette.py` (and re-running
   the examples), not editing a single figure.
 - Same canvas sizes, same axis skeleton per chart type, same semantic colours across all figures
-  of a batch; panel letters restart per figure.
-- After touching any constant or template, re-run all four examples and refresh
+  of a batch.
+- After touching any constant or template, re-run all 13 examples and refresh
   `assets/previews/figgen_examples.png`, so the documented look and the actual look never drift.
 
 ## Boundaries

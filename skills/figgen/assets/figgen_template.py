@@ -72,7 +72,7 @@ def finish(ax, frame="L", tick_len=None, fontsize=8, label_color="black"):
 
 
 def letter(ax, char, dx=0.0, dy=1.03):
-    """Bold lower-case panel letter at the top-left of the axes."""
+    """Panel letter helper. The house style forbids letters - explicit request only."""
     return ax.text(dx, dy, char, transform=ax.transAxes, fontsize=8,
                    fontweight="bold", va="bottom", ha="left")
 

@@ -8,7 +8,7 @@ Rules enforced
 * every stroke (axis, tick, bar edge, error bar, dashed rule, marker edge,
   legend frame) is 0.5 pt
 * text is 8 pt (ticks, legend, notes, value labels) or 10 pt (axis titles,
-  panel letters, key annotations)
+  key annotations)
 * font family is the Arial stack
 * no embedded raster images, filters or opacity for final artwork
 

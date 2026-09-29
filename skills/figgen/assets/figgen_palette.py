@@ -175,7 +175,7 @@ SVG = {
     "stroke_pt": 0.5,                 # 轴线、刻度、柱边、误差棒、虚线、图例框 —— 全部 0.5
     "font_tick": 8,                   # 刻度、图例、注释、数值标签
     "font_axis": 10,                  # 轴标题、关键标注
-    "font_panel": 8,                  # 面板字母（粗体小写）
+    "font_panel": 8,                  # 未使用：本技能不加面板字母（硬规则）
     "script_ratio": 0.7,              # 上下标 = 0.7 x 基准 -> 10pt 基准给 7pt
     "tick_len_simple": 2.8,           # 柱状/箱线/折线（左+下轴线）
     "tick_len_box": 4.2,              # 散点/相关（方框轴线）
@@ -187,16 +187,15 @@ SVG = {
     "dash_pt": (2.1, 1.4),            # 零线/参考线 dasharray
     "bar_width": 0.34,                # 数据单位，与画布缩放无关
     "ranked_bar_height": 0.70,
-    "canvas_mm": {                    # 成品尺寸建议
-        "single": (85, 72),           # 单栏柱状/箱线
-        "wide": (100, 65),            # 横向排行
-        "square": (61, 61),           # 散点
-        "double_column": (170, 120),  # 双栏
+    "canvas_mm": {                    # 成品尺寸：65 × 65 优先
+        "square": (65, 65),           # 单面板首选
+        "wide": (130, 65),            # 横向放不下时（保住高 65）
+        "tall": (65, 130),            # 纵向放不下时（保住宽 65）
+        "panel_grid": (130, 130),     # 2–4 面板
     },
     "axes_rect": {                    # left, bottom, width, height（按 8/10 pt 复核过）
-        "single": (0.161, 0.115, 0.796, 0.845),
-        "wide": (0.194, 0.231, 0.768, 0.744),
-        "square": (0.200, 0.170, 0.720, 0.760),
+        "square": (0.200, 0.215, 0.662, 0.646),              # 单面板 65 × 65（同 ex5）
+        "correlation_matrix": (0.308, 0.277, 0.600, 0.600),  # 方形绘图区（同 ex9）
     },
 }
 
@@ -204,7 +203,7 @@ MM_PER_PT = 25.4 / 72.0               # 0.35278 mm
 
 
 def mm(value):
-    """mm -> inch, for figsize=(mm(85), mm(72))."""
+    """mm -> inch, for figsize=(mm(65), mm(65))."""
     return value / 25.4
 
 
@@ -245,7 +244,7 @@ def bar_with_error(ax, x, height, err, name, width=0.34, lw=1.5, capsize=3.8,
 
 
 def panel_label(ax, letter, dx=-0.16, dy=1.04, fontsize=7, weight="bold"):
-    """Nature-style bold lower-case panel letter at the top-left of a panel."""
+    """Panel letter helper. The house style forbids letters - explicit request only."""
     return ax.text(dx, dy, letter, transform=ax.transAxes, fontsize=fontsize,
                    fontweight=weight, va="bottom", ha="left")
 
