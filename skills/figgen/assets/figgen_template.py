@@ -17,6 +17,7 @@ furniture, line widths and the export/verify step are identical across batches:
 All lengths in this module are millimetres (canvas) or points (text/strokes).
 """
 
+import math
 import os
 import re
 import subprocess
@@ -396,6 +397,44 @@ def bar_positions(centre, n_series, offset):
     step = 2.0 * offset
     return [centre + (i - (n_series - 1) / 2.0) * step
             for i in range(n_series)]
+
+
+def place_rules(comparisons, positions, tops, panel_height_mm, ylim_top,
+                marker_mm=0.0, tick_step=None, fontsize=8, rule_gap_mm=None):
+    """The one recipe for comparison rules: clearance, stacking, axis growth.
+
+    `comparisons` = [(x1, x2, label), ...], `positions`/`tops` = the x centre and
+    the data top (mean + SD, whisker or point maximum) of every drawn bar,
+    `marker_mm` = the marker radius, so a rule also clears the drawn marker edge.
+    `ylim_top` is the axis top you would use without annotations; the helper grows
+    it (in `tick_step` units, default 0.5) until the stacked rules fit.
+
+        ylim_top, ys = ft.place_rules(cmp, x, tops, fp.BAR["panel_height_mm"], 80.0,
+                                      marker_mm=0.8, tick_step=20.0)
+        ax.set_ylim(0, ylim_top)
+        for (a, b, s), y in zip(cmp, ys):
+            ft.sig_compare(ax, a, b, y, s)
+
+    `ys` comes back in the input order.  Every distance comes from the palette
+    (`SIG["rule_gap_mm"]`, `SIG["star_gap_mm"]`, `SIG["star_pad_mm"]`), so a bar
+    figure with rules looks the same whatever script drew it (2026-10-13).
+    """
+    if not comparisons:
+        return ylim_top, []
+    ys = []
+    for _ in range(6):
+        unit = panel_height_mm / ylim_top
+        drawn = [t + marker_mm / unit for t in tops]
+        spans = [(c[0], c[1]) for c in comparisons]
+        floors = [group_clearance(positions, drawn, x1, x2) for x1, x2 in spans]
+        ys, head_mm = stack_rules(spans, floors, unit, fontsize=fontsize,
+                                  rule_gap_mm=rule_gap_mm)
+        needed = max(floors) + head_mm / unit
+        if needed <= ylim_top:
+            break
+        step = 0.5 if tick_step is None else tick_step
+        ylim_top = step * math.ceil(needed / step)
+    return ylim_top, ys
 
 
 def group_clearance(positions, tops, x1, x2, pad_mm=0.0, mm_per_unit=None):

@@ -85,13 +85,18 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     star ~1.9 mm off its rule and touching the rule stacked above it (measured 2026-10-13).
     `SIG["star_gap_mm"] = 0.6 mm` is therefore the distance a reader actually sees, and the
     rule itself sits `SIG["rule_gap_mm"] = 1.6 mm` above the tallest drawn element the rule
-    passes over (`stack_rules` applies both gaps: 0.6 mm read as "welded on", 0.25 mm was worse). Stack several
-    rules with `ft.stack_rules(spans, floors, mm_per_unit)`: the pitch is the ink height plus
-    2 x `SIG["star_pad_mm"]`, so each star ends up centred between its own rule and the next one up,
-    and the returned `top_mm` says how far to grow the ylim. The height a rule has to clear comes
-    from `ft.group_clearance()`: bar top, SD whisker or the **topmost jittered marker** (with a
-    small n the highest point often beats mean + SD) of **every bar the rule passes over**, never
-    only of the two it connects. **Error bars are drawn on top of the points** (points `zorder=3`,
+    passes over (0.25 mm read as "welded on", 0.6 mm keeps the star attached but separate).
+
+    **Call `ft.place_rules(comparisons, positions, tops, panel_height_mm, ylim_top,
+    marker_mm=..., tick_step=...)` for the whole job** - it returns `(ylim_top, ys)`: the clearance
+    over every bar each rule passes over (bar top, SD whisker or the **topmost jittered marker**,
+    plus the drawn marker edge - with a small n the highest point often beats mean + SD), the stacked
+    heights (pitch = the ink height + 2 x `SIG["star_pad_mm"]`, so each star ends up centred between
+    its own rule and the next one up) and the axis growth.  **ex11, ex12 and ex19 all call it**, so
+    bar figures with significance rules look identical across files.  The building blocks are
+    `ft.group_clearance()` and `ft.stack_rules(spans, floors, mm_per_unit)` - never place rules with
+    hand-rolled `base + step * i` arithmetic (2026-10-13: that left ex11/ex12's rules 4 mm off the
+    data while ex19 used 1.6 mm). **Error bars are drawn on top of the points** (points `zorder=3`,
     error bars `zorder=4`) so the points never hide them. The star glyph is Arial's `*` (U+002A) -
     do not switch to the Symbol font: `symbol.ttf` has no Unicode cmap, so matplotlib (and
     Illustrator) cannot select its asterisk at all.

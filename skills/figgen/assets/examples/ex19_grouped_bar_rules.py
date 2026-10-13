@@ -11,15 +11,15 @@ Rules exercised (from a grouped-bar figure that took four review rounds):
   height comes from `ft.group_clearance()`: the tallest **drawn** element (bar top,
   SD whisker or jittered marker) of **every bar the rule passes over** - a rule
   that only clears the two bars it joins cuts straight through the one in between;
-* `ft.stack_rules()` lifts overlapping rules one star block at a time, keeps
-  `SIG["rule_gap_mm"]` (1.6 mm) between the data and the rule and
-  `SIG["star_gap_mm"]` (0.6 mm) between the rule and its label, and returns the
-  head-room the axis needs;
+* `ft.place_rules()` is the whole recipe - clearance over every bar a rule
+  passes over (including the drawn marker edge), `SIG["rule_gap_mm"]` (1.6 mm)
+  between data and rule, `SIG["star_gap_mm"]` (0.6 mm) between rule and label,
+  one star block of pitch between stacked rules, and the axis grown only as far
+  as the rules need.  ex11 / ex12 call the very same helper;
 * stars are anchored on their glyph ink (`ft.star_ink()`), so the distance a
   reader sees is the distance the constant promises.
 """
 
-import math
 import os
 import sys
 
@@ -76,24 +76,14 @@ for cat in range(len(CATEGORIES)):
 
 positions = [x for cat in range(len(CATEGORIES)) for x in centres[cat]]
 
-top0 = max(mean + sd for mean, sd, _ in starts.values()) * 1.08
-ylim_top = 0.5 * math.ceil(top0 / 0.5)
-for _ in range(4):                     # grow the axis until the rules fit
-    unit = fp.BAR["panel_height_mm"] / ylim_top
-    tops = [max(mean + sd, peak + MARKER_MM / unit)
-            for mean, sd, peak in starts.values()]
-    spans = [(centres[cat][i], centres[cat][j])
-             for cat in STARS for (i, j) in STARS[cat]]
-    floors = [ft.group_clearance(positions, tops, x1, x2) for x1, x2 in spans]
-    ys, head_mm = ft.stack_rules(spans, floors, unit)
-    needed = max(floors) + head_mm / unit
-    if needed <= ylim_top:
-        break
-    ylim_top = 0.5 * math.ceil(needed / 0.5)
-
-for (x1, x2), y, (cat, (i, j)) in zip(spans, ys,
-                                      [(c, p) for c in STARS for p in STARS[c]]):
-    ft.sig_compare(ax, x1, x2, y, STARS[cat][(i, j)], fontsize=FS)
+comparisons = [(centres[cat][i], centres[cat][j], STARS[cat][(i, j)])
+               for cat in STARS for (i, j) in STARS[cat]]
+tops = [max(mean + sd, peak) for mean, sd, peak in starts.values()]
+ylim_top, ys = ft.place_rules(comparisons, positions, tops,
+                              fp.BAR["panel_height_mm"],
+                              max(tops) * 1.08, marker_mm=MARKER_MM, fontsize=FS)
+for (x1, x2, label), y in zip(comparisons, ys):
+    ft.sig_compare(ax, x1, x2, y, label)
 
 ax.set_xlim(*xlim)
 ax.set_ylim(0, ylim_top)

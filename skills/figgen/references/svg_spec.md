@@ -429,9 +429,13 @@ python svg_style.py check volcano.svg --stroke 0.25,0.5 --allow-opacity
       `SIG["star_gap_mm"] = 0.6 mm` 现在指**横线到墨迹**的真实距离（试过 0.25 mm：字与线糊在一起，
       看着像粘连）；横线本身距"实际最高元素"由 `SIG["rule_gap_mm"] = 1.6 mm` 控制
       （`ft.stack_rules()` 会同时用上这两个间距，互不影响；1.0 mm 贴着高须线太挤、1.6 mm 才有呼吸感）。
-    - 多条横线叠放用 `ft.stack_rules(spans, floors, mm_per_unit)`：重叠的线按"墨迹高 + 2 × 0.6 mm"
-      的层距上抬，星号正好落在两条线**中间**；返回的 `top_mm` 用来抬高纵轴
-      （`ax.set_ylim(0, max(floors) + top_mm / mm_per_unit)`），保证标注块不顶到面板上沿。
+    - **整套配方只调一个函数**：`ft.place_rules(comparisons, positions, tops, panel_height_mm,
+      ylim_top, marker_mm=0.8, tick_step=…)` → 返回 `(ylim_top, ys)`：净空（清过每条线跨越的每根柱，
+      含散点标记边缘）、按"星号块"叠放的层距、以及只在必要时抬高的纵轴。**ex11 / ex12 / ex19 用的就是同一个
+      函数**，不同脚本画出来的显著性标注必须一致——不要再用 `base + step * i` 手算（2026-10-13：
+      ex11/ex12 旧写法把横线放到离数据 4 mm，而 ex19 是 1.6 mm，一眼就能看出不是一套）。
+      底层零件：`ft.stack_rules(spans, floors, mm_per_unit)`（重叠的线按"墨迹高 + 2 × 0.6 mm"
+      的层距上抬，星号正好落在两条线**中间**；返回的 `top_mm` 用来抬高纵轴）与 `ft.group_clearance()`。
     - 横线净空按**实际画出来的最高元素**算（`ft.group_clearance()`）：柱顶 / SD 须 /
       **抖动散点顶边**（n 小时最高点常高于 mean + SD），而且是**横线跨越的每一根柱**都要清过——
       只按被连接的两根柱算，线会从中间那根柱或它的散点中间穿过去。
