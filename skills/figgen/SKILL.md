@@ -57,7 +57,8 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     category count (5 categories -> 31.5 mm), the bar width never changes. For grouped bars the
     returned width covers the **outermost bar of every group** - fixed 2026-10-13, a multi-series
     panel used to be sized from a single bar (~16 mm too narrow) so the outer bars fell off the
-    axes; bar centres are `category + (i - (n_series - 1) / 2) * 2 * offset`.
+    axes; take the bar centres from `ft.bar_positions(category, n_series, offset)` - the
+    returned `offset` is **half** a pitch, so `x + i * offset` overlaps the bars.
 10b. **Bar charts are sized from the fixed bar geometry, not from the 65 x 65 default**: the
     **vertical (value) side is always 65 mm** (fit the vertical first) and the horizontal side is
     *as wide as the fixed bar width requires* - compress it when there is dead space (5 categories
@@ -82,7 +83,9 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     (`ft.star_ink`), not on the font line box: matplotlib's "bottom" anchor sits on the descent line
     while Arial's asterisk ink starts 1.20 mm above the baseline, so line-box anchoring leaves the
     star ~1.9 mm off its rule and touching the rule stacked above it (measured 2026-10-13).
-    `SIG["star_gap_mm"] = 0.25 mm` is therefore the distance a reader actually sees. Stack several
+    `SIG["star_gap_mm"] = 0.6 mm` is therefore the distance a reader actually sees, and the
+    rule itself sits `SIG["rule_gap_mm"] = 1.6 mm` above the tallest drawn element the rule
+    passes over (`stack_rules` applies both gaps: 0.6 mm read as "welded on", 0.25 mm was worse). Stack several
     rules with `ft.stack_rules(spans, floors, mm_per_unit)`: the pitch is the ink height plus
     2 x `SIG["star_pad_mm"]`, so each star ends up centred between its own rule and the next one up,
     and the returned `top_mm` says how far to grow the ylim. The height a rule has to clear comes

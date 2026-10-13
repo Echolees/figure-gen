@@ -26,14 +26,14 @@ LW = fp.SVG["stroke_pt"]
 FS = 8
 rng = np.random.default_rng(11)
 
-MODULES = ["Brush border digestion and mature markers",
-           "Apical nutrient and ion transporters",
-           "Tight junction and barrier",
-           "Lipid and sterol uptake",
-           "Cholesterol synthesis",
-           "Bile acid and FXR-FGF15 axis",
-           "Xenobiotic / first-pass metabolism",
-           "Reference: crypt and secretory cells"]
+MODULES = ["Placeholder module title one",
+           "Placeholder module title two with a longer wording",
+           "Placeholder module title three",
+           "Placeholder module title four",
+           "Placeholder module title five",
+           "Placeholder module title six",
+           "Placeholder module title seven",
+           "Placeholder module title eight"]
 PANELS = []
 for name in MODULES:
     n = int(rng.integers(4, 9))

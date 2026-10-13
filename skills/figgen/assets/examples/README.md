@@ -30,10 +30,10 @@ python ex1_scatter_panels.py
 | `ex12_bar_pairwise.py` | 40.5 × 65 | 柱状：选定的成对比较，横线按等差高度堆叠 |
 | `ex13_bar_ranked.py` | 56 × 65 | 排行横条 + 右侧星号列（横条厚 4.5 mm、节距 6.0 mm） |
 | `ex14_ranked_significance_outline.py` | 75 × 82 | 排行条：填充 = 方向、**描边 = 显著性**（黑边 FDR<0.05 / 灰边 ≥0.05） |
-| `ex15_direction_counts.py` | 87 × 60 | 堆叠方向计数：每段都描边，计数写成条形外侧的 `A/B/n.s.` |
+| `ex15_direction_counts.py` | 71.5 × 59.5 | 堆叠方向计数：每段都描边，计数写成条形外侧的 `A/B/n.s.` |
 | `ex16_bar_grid.py` | 238 × 227 | 条形小多图网格：柱厚恒定 4.5 mm、列数自动选择、标题折行 |
 | `ex17_box_grid.py` | 110 × 123 | 箱线小多图网格：箱宽 = 柱宽 4.5 mm、画布随箱体压缩 |
-| `ex18_caption_and_key.py` | 94 × 58 | 自解释图：角上色键放数据空角 + 底部一行图注（先占边距再画轴）；系列图共用同一句图注 |
+| `ex18_caption_and_key.py` | 68 × 61 | 自解释图：角上色键放数据空角 + 底部一行图注（先占边距再画轴）；系列图共用同一句图注 |
 | `ex19_grouped_bar_rules.py` | 66 × 65 | 分组柱 + 组内两两比较：横线只跨被比较的两根柱，净空用 `group_clearance()`（含抖动散点），层距用 `stack_rules()`，星号按墨迹贴线 |
 
 ## 数据来源规则
@@ -49,7 +49,7 @@ python ex1_scatter_panels.py
 `assets/figgen_palette.py` 里任何颜色/尺寸常量变动后，重跑全部示例并刷新
 `assets/previews/`（含总览 `figgen_examples.png`），保证模板与规范始终一致。
 
-刷新预览用：`python make_previews.py` —— 它按**统一的 2.6 px/mm**重采样所有示例，
+刷新预览用：`python make_previews.py` —— 它按**统一的 3.6 px/mm**重采样所有示例，
 所以拼图里各图的字号、点径大小比例是真实的（各自缩放到等高会制造"字号不对"的错觉）。
 
 ## 示例本身的硬性要求（避免误导后续生成）

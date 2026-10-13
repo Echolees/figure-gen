@@ -27,11 +27,11 @@ LW = fp.SVG["stroke_pt"]
 FS = 8
 
 # module, mean log2 fold change (positive = higher in B, negative = higher in A)
-ROWS = [("Sterol efflux", -2.49), ("Esterification", -1.20), ("Bile acid export", -0.83),
-        ("Sterol sensing", 0.14), ("Hedgehog signalling", 0.86),
-        ("Synthesis, late steps", 2.40)]
+ROWS = [("Item 1", -2.49), ("Item 2", -1.20), ("Item 3", -0.83),
+        ("Item 4", 0.14), ("Item 5", 0.86), ("Item 6", 2.40)]
 
-CAPTION_TEXT = "values = mean log$_2$ FC (B / A); one caption for the whole series"
+CAPTION_TEXT = ("values = mean log$_2$ FC (B / A)\n"
+                "one caption for the whole series")
 
 labels = [r[0] for r in ROWS]
 values = [r[1] for r in ROWS]

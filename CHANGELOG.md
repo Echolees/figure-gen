@@ -1,5 +1,49 @@
 # Changelog
 
+## 2026-10-13（第三轮）— 标注间距、ex19 柱距 bug、示例文字中性化、预览比例
+
+### 1. 显著性标注的两个间距（星号 ↔ 横线、横线 ↔ 数据）
+
+- `SIG["star_gap_mm"]` 0.25 → **0.6 mm**：0.25 mm 时星号和横线糊在一起（评审："贴的太近"）；
+- `SIG["rule_gap_mm"]` 1.0 → **1.6 mm**：横线距"横线跨越的最高绘制元素"（柱顶 / SD 须 / 抖动散点顶边），
+  1.0 mm 贴着高须线太挤；
+- `SIG["star_pad_mm"]` 0.65 → **0.6 mm**：叠放时星号上下等间距，层距 = 墨迹高 0.86 + 2 × 0.6 = **2.06 mm**；
+- **`stack_rules()` 原先把"星号间距"当成"横线净空"用**（示例里横线只高出数据 0.25 mm，评审："离误差线最上端太近"）——
+  现在两个量彻底拆开：`stack_rules(..., gap_mm=None, rule_gap_mm=None)` 分别取 `SIG["star_gap_mm"]` 与
+  `SIG["rule_gap_mm"]`。
+- ex19 实测（600 dpi 渲染）：横线 ↔ 数据 1.44–1.57 mm、星号墨迹 ↔ 横线 0.51–0.55 mm、叠放层距 2.03 mm。
+
+### 2. ex19 的柱子互相压了 1.9 mm（新示例当天就踩到自己人的坑）
+
+`bar_geometry()` 返回的第三个数是**半节距** `offset`——`x ± offset` 只对两根柱成立。ex19 把它当成整节距，
+写成 `x + i * offset`，于是三根 4.5 mm 宽的柱按 **2.6 mm** 节距排、互相压进 1.9 mm，预览拼图里一眼就是"柱子重叠"。
+
+- 新增 **`ft.bar_positions(centre, n_series, offset)`**：一次给出一个类别里每根柱的中心
+  （`centre + (i − (n−1)/2) × 2 × offset`），示例一律改用它；
+- `bar_geometry()` 的 docstring 明确写出"`offset` 是半个节距"，并点名 ex19 这次事故；
+- ex19 实测（SVG 坐标）：柱宽 **4.50 mm**、节距 **5.20 mm**、间隔 **0.70 mm**，与房屋常量一致。
+
+### 3. 示例文字全部中性化（图内不带任何真实信息）
+
+- ex19：`Duodenum / Jejunum / Liver` → `Series A/B/C`；`10 day / 1 month / 1 year` → `Group 1/2/3`；
+  `relative mRNA` → `Value (a.u.)`；
+- ex15：`Acid hydrolases / Membrane proteins / …` → `Module 1..6`；
+- ex16：`Brush border digestion … / FXR-FGF15 axis …` → `Placeholder module title …`
+  （保留折行演示需要的长度差异）；
+- ex17：`Cholesterol synthesis - late / Sterol efflux / …` → `Category 1..9`；`10 day / 1 month` →
+  `Group A / Group B`；`module score` → `score (a.u.)`；
+- ex18：`Sterol efflux / Bile acid export / …` → `Item 1..6`；图注因画布变窄而拆成两行——正是 `caption()`
+  新的宽度守卫当场抓出来的；
+- ex12：`KO 1 / KO 2 / DKO` → `T1 / T2 / T3`。
+- 画布随之变化：ex15 87 → 71.5 mm 宽；ex18 94 × 58 → 68 × 61 mm（`make_previews.py` 的 `CANVAS_MM`
+  与两处 README 表已同步）。
+
+### 4. 预览比例 2.6 → 3.6 px/mm
+
+同组柱之间 0.7 mm 的间隔在 2.6 px/mm 下只剩 1.8 px，LANCZOS 缩放后会被抹平（看上去像柱子连成一片）。
+现在统一 **3.6 px/mm**（0.7 mm = 2.5 px），总览拼图 1409 × 3114 px ≈ 745 KB。规则不变：
+**整张拼图只有一个 mm→px 比例**（不能逐图缩放到等高）。
+
 ## 2026-10-13（第二轮）— 显著性标注的墨迹定位、分组柱几何修正
 
 本轮修订来自一套小鼠 qPCR 图（8 基因 × 3 组织 × 3 月龄，逐基因 8 张 + 合版 1 张）的四轮评审，

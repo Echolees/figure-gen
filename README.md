@@ -88,10 +88,10 @@ FigGen/
 | `ex12_bar_pairwise.py` | 40.5 × 65 | 单系列柱：成对比较 |
 | `ex13_bar_ranked.py` | 56 × 65 | 排行横条 + 星号列 |
 | `ex14_ranked_significance_outline.py` | 75 × 82 | 排行条：填充 = 方向、描边 = 显著性（黑/灰边） |
-| `ex15_direction_counts.py` | 87 × 60 | 堆叠方向计数条 + 条形外侧的 `A/B/n.s.` 紧凑标签 |
+| `ex15_direction_counts.py` | 71.5 × 59.5 | 堆叠方向计数条 + 条形外侧的 `A/B/n.s.` 紧凑标签 |
 | `ex16_bar_grid.py` | 238 × 227 | 条形小多图网格（柱厚恒定 4.5 mm、列数自动选择） |
 | `ex17_box_grid.py` | 110 × 123 | 箱线小多图网格（箱宽 = 柱宽 4.5 mm） |
-| `ex18_caption_and_key.py` | 94 × 58 | 自解释图：色键放数据空角 + 底部图注 |
+| `ex18_caption_and_key.py` | 68 × 61 | 自解释图：色键放数据空角 + 底部图注 |
 | `ex19_grouped_bar_rules.py` | 66 × 65 | 分组柱 + 组内两两比较（净空含抖动散点、星号按墨迹贴线） |
 
 运行任意模板（需 matplotlib）：

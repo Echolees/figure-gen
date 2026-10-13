@@ -100,6 +100,12 @@ def bar_geometry(n_categories, n_series=1):
     width in mm never changes.  The returned panel width covers the **outermost
     bar of every group** - before 2026-10-13 it counted a single bar, so grouped
     panels came out ~16 mm too narrow and the outer bars were drawn off the axes.
+
+    **`offset` is HALF the bar pitch.**  It is complete on its own only for two
+    series; for three or more use `bar_positions()` instead of doing the
+    arithmetic by hand - with three series `offset` is 2.6 mm while the pitch is
+    5.2 mm, so drawing at `x + i * offset` overlaps 4.5 mm bars by 1.9 mm
+    (ex19 shipped that bug for a few hours on 2026-10-13).
     """
     slot = fp.bar_slot_mm(n_series)
     width = fp.BAR["width_mm"] / slot
@@ -374,6 +380,24 @@ def sig_star(ax, x, y, label, fontsize=8, gap_mm=None, **kw):
                        fontsize=fontsize, **kw)
 
 
+def bar_positions(centre, n_series, offset):
+    """Bar centres inside one category - use this instead of the arithmetic.
+
+    `offset` is the third value returned by `bar_geometry()` / `box_geometry()`,
+    i.e. **half** the pitch between neighbouring bars of a group:
+
+        panel_w, bar_w, offset, xlim = ft.bar_geometry(3, 3)
+        for series, x in enumerate(ft.bar_positions(group, 3, offset)):
+            ax.bar(x, value[series], width=bar_w, ...)
+
+    Two series give ``centre -/+ offset`` (the same convention as the box-plot
+    examples); three or more step by ``2 * offset``.
+    """
+    step = 2.0 * offset
+    return [centre + (i - (n_series - 1) / 2.0) * step
+            for i in range(n_series)]
+
+
 def group_clearance(positions, tops, x1, x2, pad_mm=0.0, mm_per_unit=None):
     """Data height a comparison rule has to clear (2026-10-13).
 
@@ -389,17 +413,20 @@ def group_clearance(positions, tops, x1, x2, pad_mm=0.0, mm_per_unit=None):
     return floor + (pad_mm / mm_per_unit if mm_per_unit else 0.0)
 
 
-def stack_rules(spans, floors, mm_per_unit, gap_mm=None, pitch_mm=None,
-                fontsize=8, overlap_pad=0.06):
+def stack_rules(spans, floors, mm_per_unit, gap_mm=None, rule_gap_mm=None,
+                pitch_mm=None, fontsize=8, overlap_pad=0.06):
     """Place comparison rules in levels above their data (2026-10-13).
 
     `spans` = [(x1, x2), ...] in data units, `floors` = the height each rule has
-    to clear (`group_clearance`), `mm_per_unit` = panel height / ylim top.  Rules
-    whose x ranges overlap are lifted one star block at a time, so a stacked rule
-    never touches the label below it (the star ends up centred between its own
-    rule and the next one up).  Returns `(ys, top_mm)`: the rule heights in the
-    input order plus how far the annotation block reaches above the highest
-    floor - grow the axis with
+    to clear (`group_clearance`), `mm_per_unit` = panel height / ylim top.  Two
+    independent distances are in play: `rule_gap_mm` (`SIG["rule_gap_mm"]`, 1.6 mm)
+    between the drawn data top and the rule, and the star's own `gap_mm`
+    (`SIG["star_gap_mm"]`, 0.6 mm) between the rule and its label ink.  Rules whose
+    x ranges overlap are lifted one star block at a time, so a stacked rule never
+    touches the label below it (the star ends up centred between its own rule and
+    the next one up).  Returns `(ys, top_mm)`: the rule heights in the input order
+    plus how far the annotation block reaches above the highest floor - grow the
+    axis with
 
         ys, top_mm = ft.stack_rules(spans, floors, mm_per_unit)
         ax.set_ylim(0, max(floors) + top_mm / mm_per_unit)
@@ -407,6 +434,7 @@ def stack_rules(spans, floors, mm_per_unit, gap_mm=None, pitch_mm=None,
     then draw each rule with `ft.sig_compare(ax, x1, x2, ys[i], label)`.
     """
     gap = fp.SIG["star_gap_mm"] if gap_mm is None else gap_mm
+    rule_gap = fp.SIG["rule_gap_mm"] if rule_gap_mm is None else rule_gap_mm
     pitch = (star_headroom_mm(fontsize, gap) + fp.SIG["star_pad_mm"]
              if pitch_mm is None else pitch_mm)
     order = sorted(range(len(spans)),
@@ -416,7 +444,7 @@ def stack_rules(spans, floors, mm_per_unit, gap_mm=None, pitch_mm=None,
     placed = []
     for i in order:
         lo, hi = sorted(spans[i])
-        y = floors[i] + gap / mm_per_unit
+        y = floors[i] + rule_gap / mm_per_unit
         for plo, phi, py in placed:
             if lo < phi + overlap_pad and plo < hi + overlap_pad:
                 y = max(y, py + pitch / mm_per_unit)

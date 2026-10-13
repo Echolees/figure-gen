@@ -155,12 +155,15 @@ CATEGORICAL_ORDER = ["blue", "magenta", "green", "yellow", "grey"]
 # significance markers: a plain horizontal rule with the label right above it
 SIG = {
     "line_lw": 0.5,           # same 0.5 pt as every other stroke
-    # rule/point -> star INK.  The label is anchored on the glyph ink, not on the
-    # font line box (Arial's asterisk ink starts 1.20 mm above the baseline), so
-    # this is the distance a reader actually sees (2026-10-13).
-    "star_gap_mm": 0.25,
-    "star_pad_mm": 0.65,      # equal air above/below the star when rules stack
-    "rule_gap_mm": 1.0,       # gap between the error-bar top and the rule
+    # rule -> star INK.  The label is anchored on the glyph ink, not on the font
+    # line box (Arial's asterisk ink starts 1.20 mm above the baseline), so this is
+    # the distance a reader actually sees.  0.25 mm read as "welded to the rule",
+    # 0.6 mm keeps the star visually attached but separate (2026-10-13).
+    "star_gap_mm": 0.6,
+    "star_pad_mm": 0.6,       # equal air above/below the star when rules stack
+    # drawn top of the bar (whisker cap / topmost jittered marker) -> rule.
+    # 1.0 mm looked cramped next to a tall whisker, 1.6 mm reads as deliberate air.
+    "rule_gap_mm": 1.6,
 }
 
 # --------------------------------------------------------------------------

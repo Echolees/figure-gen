@@ -25,9 +25,8 @@ LW = fp.SVG["stroke_pt"]
 FS = 8
 
 # module, higher in A, higher in B
-ROWS = [("Acid hydrolases", 20, 1), ("Membrane proteins", 13, 0),
-        ("Neonatal uptake", 9, 0), ("Cytoskeleton", 4, 5),
-        ("Lipid egress", 1, 6), ("Myeloid reference", 2, 3)]
+ROWS = [("Module 1", 20, 1), ("Module 2", 13, 0), ("Module 3", 9, 0),
+        ("Module 4", 4, 5), ("Module 5", 1, 6), ("Module 6", 2, 3)]
 ROWS = sorted(ROWS, key=lambda r: r[1] - r[2], reverse=True)   # A side on top
 
 TOTALS = [24, 15, 10, 12, 12, 14]           # genes tested per module

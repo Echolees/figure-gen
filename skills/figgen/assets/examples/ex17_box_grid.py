@@ -26,10 +26,10 @@ LW = fp.SVG["stroke_pt"]
 FS = 8
 rng = np.random.default_rng(7)
 
-CATS = ["Cholesterol synthesis - late", "Bile acid synthesis", "Sterol efflux",
-        "Intracellular transfer", "Sterol uptake", "Esterification and lipolysis",
-        "Nuclear receptors", "Hedgehog signalling", "FXR-FGF15 axis"]
-GROUPS = [("10 day", fp.SERIES["blue"]), ("1 month", fp.SERIES["magenta"])]
+CATS = ["Category 1", "Category 2", "Category 3",
+        "Category 4", "Category 5", "Category 6",
+        "Category 7", "Category 8", "Category 9"]
+GROUPS = [("Group A", fp.SERIES["blue"]), ("Group B", fp.SERIES["magenta"])]
 VALUES = [[rng.normal(0.35 if g == 0 else -0.35, 0.28, 4) for g in range(2)]
           for _ in CATS]
 
@@ -66,7 +66,7 @@ for i, (cat, vals) in enumerate(zip(CATS, VALUES)):
                    linewidths=LW, alpha=0.85, zorder=3)
     ax.set_xlim(*xlim)
     ax.set_xticks([])
-    ax.set_ylabel("module score", fontsize=FS)
+    ax.set_ylabel("score (a.u.)", fontsize=FS)
     ft.finish(ax, frame="L")
     fig.text(left / W, (top + 1.2) / H, ft.wrap_label(cat, 20, 2), fontsize=FS,
              ha="left", va="bottom", color="black", linespacing=1.25)

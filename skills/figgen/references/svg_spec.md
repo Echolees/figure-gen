@@ -400,7 +400,8 @@ python svg_style.py check volcano.svg --stroke 0.25,0.5 --allow-opacity
 
 ## 10. 交付前清单
 
-> 示例与预览的额外要求：**预览/拼图必须用统一的 mm→px 比例**（例如固定 2.6 px/mm），
+> 示例与预览的额外要求：**预览/拼图必须用统一的 mm→px 比例**（现用固定 3.6 px/mm——
+> 比例太小会把同组柱之间 0.7 mm 的间隔糊掉，看上去像「柱子重叠」），
 > 不能把每张图各自缩放到相同高度——那样 210 mm 高图里的 8 pt 字会显示成 70 mm 高图的一半，
 > 看上去像"字号不对"。示例图本身也要用真实数据密度（例如 GO 面板 10–12 行），
 > 否则会因为示例太稀疏而误导后续生成。
@@ -425,8 +426,10 @@ python svg_style.py check volcano.svg --stroke 0.25,0.5 --allow-opacity
     - 星号按**字形墨迹**定位（`ft.sig_star` / `sig_line` / `sig_compare` 内置）：Arial 8 pt 的 `*`
       墨迹底边在基线上方 **1.20 mm**、墨迹高 **0.86 mm**；若按 matplotlib 的 `va="bottom"`
       （含 descent 的行框）对齐，星号会浮在横线上方约 1.9 mm，还会顶到再上一条线。
-      `SIG["star_gap_mm"] = 0.25 mm` 现在指**横线到墨迹**的真实距离。
-    - 多条横线叠放用 `ft.stack_rules(spans, floors, mm_per_unit)`：重叠的线按"墨迹高 + 2 × 0.65 mm"
+      `SIG["star_gap_mm"] = 0.6 mm` 现在指**横线到墨迹**的真实距离（试过 0.25 mm：字与线糊在一起，
+      看着像粘连）；横线本身距"实际最高元素"由 `SIG["rule_gap_mm"] = 1.6 mm` 控制
+      （`ft.stack_rules()` 会同时用上这两个间距，互不影响；1.0 mm 贴着高须线太挤、1.6 mm 才有呼吸感）。
+    - 多条横线叠放用 `ft.stack_rules(spans, floors, mm_per_unit)`：重叠的线按"墨迹高 + 2 × 0.6 mm"
       的层距上抬，星号正好落在两条线**中间**；返回的 `top_mm` 用来抬高纵轴
       （`ax.set_ylim(0, max(floors) + top_mm / mm_per_unit)`），保证标注块不顶到面板上沿。
     - 横线净空按**实际画出来的最高元素**算（`ft.group_clearance()`）：柱顶 / SD 须 /

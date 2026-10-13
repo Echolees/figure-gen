@@ -3,7 +3,8 @@
 Scaling every example to the same pixel height in a contact sheet is misleading:
 a 210 mm tall figure then shows its 8 pt text at half the size of a 70 mm figure.
 This script renders all examples at `PX_PER_MM`, so the preview shows the real
-relative text and marker sizes.
+relative text and marker sizes.  The scale is chosen so that the smallest house
+feature (the 0.7 mm spacer between two bars) still survives the downscale.
 """
 
 import os
@@ -14,7 +15,10 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 PREV = os.path.normpath(os.path.join(HERE, "..", "previews"))
-PX_PER_MM = 2.6
+PX_PER_MM = 3.6
+# 0.7 mm between the bars of a group is 2.5 px here; at the old 2.6 px/mm it was
+# 1.8 px and a LANCZOS downscale merged neighbouring bars into one another, which
+# reads as "the bars overlap" in the contact sheet (2026-10-13).
 
 CANVAS_MM = {
     # 65 mm rule: 65x65 first; when content does not fit, one side stays at 65
@@ -32,10 +36,10 @@ CANVAS_MM = {
     "ex12_bar_pairwise": (40.5, 65),
     "ex13_bar_ranked": (56, 65),
     "ex14_ranked_significance_outline": (74.9, 81.5),
-    "ex15_direction_counts": (86.8, 59.5),
+    "ex15_direction_counts": (71.5, 59.5),
     "ex16_bar_grid": (238, 227.1),
     "ex17_box_grid": (110.1, 123.2),
-    "ex18_caption_and_key": (93.6, 58.1),
+    "ex18_caption_and_key": (68.2, 61.3),
     "ex19_grouped_bar_rules": (65.7, 65.0),
 }
 

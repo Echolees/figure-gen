@@ -18,7 +18,7 @@ LW, FS = fp.SVG["stroke_pt"], 8
 fill, edge = fp.pair("blue")
 rng = np.random.default_rng(8)
 
-groups = ["Ctrl", "KO 1", "KO 2", "DKO"]
+groups = ["Ctrl", "T1", "T2", "T3"]
 values = np.array([17.8, 43.6, 29.4, 51.7])
 err = np.array([2.0, 4.1, 3.2, 5.0])
 comparisons = [(0, 1, "**"), (0, 2, "*"), (0, 3, "***")]
