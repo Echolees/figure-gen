@@ -138,6 +138,17 @@ def box_geometry(n_categories, n_series=2):
     return (x_hi - x_lo) * slot, width, offset, (x_lo, x_hi)
 
 
+def fmt_num(value, fmt="{:+.2f}"):
+    """Format a value label with the typographic minus used by the axis ticks.
+
+    Accepts both styles: ``"{:+.1f}"`` (str.format) and ``"%+.1f"`` (%).  A
+    %-style template routed through ``str.format`` silently prints itself -
+    six delivered figures showed a literal ``%+.1f`` because of exactly that
+    mismatch, so every number label goes through this helper.
+    """
+    text = (fmt % value) if "%" in fmt else fmt.format(value)
+    return text.replace("-", "\u2212")
+
 def wrap_label(text, width=34, max_lines=3):
     """Wrap a category label on word boundaries so nothing is cut off.
 

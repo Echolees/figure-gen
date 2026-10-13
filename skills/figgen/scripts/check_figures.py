@@ -63,6 +63,20 @@ def _palette_hexes():
 
 PALETTE_HEXES = _palette_hexes()
 
+# a literal format string inside a <text> element means a label builder printed
+# the template instead of the value (a real bug: "%+.1f" ended up in six figures
+# of a delivered batch - caught by exactly this check)
+TEXT_ELEMENT = re.compile(r"<text[^>]*>(.*?)</text>", re.S)
+FORMAT_LIKE = re.compile(r"%[-+ #0-9.]*[dfg]|\{[^{}]*:[^{}]*\}")
+
+
+def format_leak(text):
+    for content in TEXT_ELEMENT.findall(text):
+        match = FORMAT_LIKE.search(content)
+        if match:
+            return content[:50]
+    return None
+
 
 def canvas(text):
     w = float(re.search(r'width="([\d.]+)pt"', text).group(1))
@@ -87,6 +101,12 @@ def missing_marks(text):
 
 
 def outside_canvas(text, tol=3.0):
+    # <defs> / <clipPath> store reusable geometry in LOCAL coordinates (markers,
+    # tick marks, legend size symbols, clip shapes).  They are not placed on the
+    # page, so drop them before measuring positions - otherwise a legend marker
+    # drawn at the origin reports as "outside the canvas".
+    text = re.sub(r"<defs\b.*?</defs>", "", text, flags=re.S)
+    text = re.sub(r"<clipPath\b.*?</clipPath>", "", text, flags=re.S)
     w, h = canvas(text)
     pts = [(float(x), float(y))
            for x, y in re.findall(r'd="M\s*(-?[\d.]+)[ ,](-?[\d.]+)', text)]
@@ -145,6 +165,9 @@ def main(argv=None):
             if subprocess.run(cmd, capture_output=True).returncode != 0:
                 failures.append((name, "style check != OK"))
 
+        leak = format_leak(text)
+        if leak:
+            failures.append((name, "unsubstituted format string in a label: %r" % leak))
         if missing_marks(text):
             failures.append((name, "no drawing marks / no palette colour"))
         out = outside_canvas(text)
