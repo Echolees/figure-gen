@@ -113,6 +113,95 @@ def hbar_geometry(n_rows):
     return (y_hi - y_lo) * pitch, thickness, (y_lo, y_hi)
 
 
+def box_geometry(n_categories, n_series=2):
+    """Fixed box geometry (see fp.BOX): (panel_width_mm, box_width, offset, xlim).
+
+    The boxes are exactly as wide as the bars of a bar chart and use the same
+    spacers, so a box-plot panel is sized from the number of categories:
+
+        panel_w, bw, off, xlim = ft.box_geometry(n_categories)
+        ax = ft.panel(fig, W, H, left=..., bottom=..., width=panel_w, height=...)
+        ax.boxplot(vals, positions=[i - off, i + off], widths=bw)
+        ax.set_xlim(*xlim)
+
+    Never scale a box to make a figure fit - compress the canvas instead
+    (2026-10-13).  One category with two boxes is 12.7 mm wide.
+    """
+    slot = fp.box_slot_mm(n_series)
+    width = fp.BOX["width_mm"] / slot
+    offset = (fp.BOX["width_mm"] + fp.BOX["inner_gap_mm"]) / 2.0 / slot \
+        if n_series > 1 else 0.0
+    pad = fp.BOX["pad_mm"] / slot
+    half = offset + width / 2.0
+    x_lo = -half - pad
+    x_hi = (n_categories - 1) + half + pad
+    return (x_hi - x_lo) * slot, width, offset, (x_lo, x_hi)
+
+
+def wrap_label(text, width=34, max_lines=3):
+    """Wrap a category label on word boundaries so nothing is cut off.
+
+    Row/category titles are never truncated to an ellipsis while lines are
+    still available; when ``max_lines`` is reached the tail is shortened to the
+    same width so that no line can outgrow the label gutter (2026-10-13).
+    """
+    text = str(text)
+    if "\n" in text:                       # already wrapped - do not re-wrap
+        return text
+    words = text.split()
+    if not words:
+        return text
+    lines, cur = [], ""
+    for word in words:
+        candidate = (cur + " " + word).strip()
+        if len(candidate) <= width or not cur:
+            cur = candidate
+        else:
+            lines.append(cur)
+            cur = word
+    if cur:
+        lines.append(cur)
+    if len(lines) > max_lines:
+        head = lines[:max_lines - 1]
+        tail = " ".join(lines[max_lines - 1:])
+        head.append(shorten_label(tail, width))
+        lines = head
+    return "\n".join(lines)
+
+
+def shorten_label(text, limit=30):
+    """Trim a label to <=limit characters at a word boundary (adds an ellipsis)."""
+    text = str(text)
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    for sep in (" ", ",", ";", "/", "(", "-"):
+        if sep in cut:
+            cut = cut.rsplit(sep, 1)[0]
+    return cut.rstrip(" ,;/-(") + "\u2026"
+
+
+def label_mm(label, fontsize=8):
+    """Width of the widest line of a (possibly multi-line) label, in mm."""
+    return max(_text_mm(line, fontsize) for line in str(label).split("\n"))
+
+
+def col_label_extent_mm(col_labels, rotation=90, fontsize=8):
+    """How far rotated column labels reach below the matrix (mm).
+
+    A heat-map colour bar is placed below that, so this value drives the bottom
+    margin of a heat-map figure (2026-10-13).
+    """
+    if not col_labels:
+        return 4.0
+    longest = max(_text_mm(l, fontsize) for l in col_labels)
+    if rotation >= 89:
+        return longest
+    if rotation >= 40:
+        return 0.75 * longest
+    return 3.5
+
+
 def _text_mm(text, fontsize):
     """Rough Arial advance width in mm (good enough for legend spacing)."""
     return 0.60 * fontsize * 0.3528 * len(str(text))
@@ -214,19 +303,39 @@ def sig_compare(ax, x1, x2, y, label, gap_mm=None, fontsize=8, lw=None, **kw):
                     gap_mm=gap_mm, **kw)
 
 
-def save(fig, stem, dpi=600, check=True, allow_opacity=False, quiet=False):
+def save(fig, stem, dpi=600, check=True, allow_opacity=False, quiet=False, stroke=None):
     """Write <stem>.svg (master) + <stem>.png (preview) and verify the SVG.
 
-    The checker enforces 0.5 pt strokes, 8/10 pt Arial text, an unambiguous
-    canvas and no embedded raster. Pass allow_opacity=True for dense scatter
-    panels, where translucency is the documented exception.
+    The checker enforces the house strokes, 8/10 pt Arial text, an unambiguous
+    canvas and no embedded raster.
+
+    allow_opacity=True  dense scatter panels (documented transparency exception)
+    stroke="0.25,0.5"   allowed stroke set; needed for figures whose scatter
+                        markers carry 0.25 pt edges (2026-10-13).  Pass
+                        check=False for such figures and validate them with
+                        scripts/check_figures.py instead.
     """
     folder = os.path.dirname(os.path.abspath(stem))
     os.makedirs(folder, exist_ok=True)
     svg_path, png_path = stem + ".svg", stem + ".png"
+    backups = []
+    for path in (svg_path, png_path):
+        # a file that is open in a viewer cannot be overwritten on Windows
+        # (OSError: [Errno 22]) - move it aside first, restore nothing on failure
+        if os.path.exists(path):
+            try:
+                os.replace(path, path + ".bak")
+                backups.append(path + ".bak")
+            except OSError:
+                pass
     fig.savefig(svg_path)
     fig.savefig(png_path, dpi=dpi)
     plt.close(fig)
+    for bak in backups:
+        try:
+            os.remove(bak)
+        except OSError:
+            pass
     if not quiet:
         print("wrote", svg_path)
         print("wrote", png_path)
@@ -234,6 +343,8 @@ def save(fig, stem, dpi=600, check=True, allow_opacity=False, quiet=False):
         cmd = [sys.executable, CHECKER, "check", svg_path]
         if allow_opacity:
             cmd.append("--allow-opacity")
+        if stroke is not None:
+            cmd += ["--stroke", str(stroke)]
         result = subprocess.run(cmd, capture_output=True, text=True)
         summary = [ln for ln in result.stdout.splitlines()
                    if ln.startswith(("canvas", "strokes", "fonts", "result"))]

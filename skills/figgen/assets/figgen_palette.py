@@ -56,6 +56,26 @@ PASTELS = {
     "red":    {"fill": "#FFB3B8", "edge": "#C0323F"},
 }
 
+# --------------------------------------------------------------------------
+# SERIES: fixed fill + edge pairs (Chol/MF project standard, 2026-10-12)
+# Every entry sits in the same lightness band (pastel fill + mid-tone edge) so
+# any combination stays consistent.  Use SERIES[name]["fill"] / ["edge"] with
+# linewidths 0.25 pt for points; black is the reserved edge colour for the
+# labelled sub-groups (ERM / MitoM).
+# --------------------------------------------------------------------------
+SERIES = {
+    "green":   PASTELS["green"],                            # ER
+    "magenta": {"fill": "#EFA3D2", "edge": "#B23A8F"},      # Mito
+    "blue":    PASTELS["blue"],                             # Sterol / third group
+    "red":     PASTELS["red"],
+    "yellow":  PASTELS["yellow"],
+    "purple":  PASTELS["purple"],
+    "orange":  {"fill": "#FCD9B8", "edge": "#D08A3A"},
+    "teal":    {"fill": "#AEE7DF", "edge": "#3E9C8C"},
+    "brown":   {"fill": "#E3D0BF", "edge": "#8A6A4B"},
+    "grey":    PASTELS["grey"],
+}
+
 # scatter marker sizes (pt^2) for pastel points
 SCATTER = {
     "s_few": 16,        # <= ~50 points (PCA, UMAP)
@@ -101,6 +121,35 @@ def bar_slot_mm(n_series=1):
     return (n_series * BAR["width_mm"]
             + max(n_series - 1, 0) * BAR["inner_gap_mm"]
             + BAR["slot_gap_mm"])
+
+
+# --------------------------------------------------------------------------
+# box-plot geometry (2026-10-13): a box uses exactly the BAR constants, so a
+# box is as wide as a bar and the spacers are the same too.  The PANEL width
+# follows from the category count - never shrink a box to fit a canvas.
+# --------------------------------------------------------------------------
+BOX = {
+    "width_mm": BAR["width_mm"],            # 4.5 mm, same as a bar
+    "inner_gap_mm": BAR["inner_gap_mm"],    # 0.7 mm between the boxes of one category
+    "slot_gap_mm": BAR["slot_gap_mm"],      # 1.5 mm between categories
+    "pad_mm": BAR["pad_mm"],                # 1.5 mm to each axis end
+}
+
+
+def box_slot_mm(n_series=2):
+    """Width of one box-plot category slot: boxes + spacers (11.2 mm for 2 boxes)."""
+    return (n_series * BOX["width_mm"]
+            + max(n_series - 1, 0) * BOX["inner_gap_mm"]
+            + BOX["slot_gap_mm"])
+
+
+# scatter markers (volcano / MA / PCA / dispersion) carry a 0.25 pt edge - the
+# one documented exception to the "everything is 0.5 pt" rule (2026-10-13)
+SCATTER_LW_PT = 0.25
+
+# default assignment order for categorical colours; every fill/edge pair comes
+# from SERIES / PASTELS, never from an ad-hoc hex value (2026-10-13)
+CATEGORICAL_ORDER = ["blue", "magenta", "green", "yellow", "grey"]
 
 
 # significance markers: a plain horizontal rule with the label right above it

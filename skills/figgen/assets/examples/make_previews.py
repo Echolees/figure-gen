@@ -19,10 +19,10 @@ PX_PER_MM = 2.6
 CANVAS_MM = {
     # 65 mm rule: 65x65 first; when content does not fit, one side stays at 65
     "ex1_scatter_panels": (130, 130),
-    "ex2_heatmap": (65, 130),
+    "ex2_heatmap": (65, 118.6),     # 30 rows + sample labels + tight colour bar
     "ex3_dotplot": (130, 195),
     "ex4_multipanel_qc": (130, 130),
-    "ex5_boxplot_jitter": (65, 65),
+    "ex5_boxplot_jitter": (62.3, 65),   # width follows the fixed box geometry
     "ex6_line_ci_band": (65, 65),
     "ex7_forest_plot": (100, 65),
     "ex8_survival_km": (65, 65),
@@ -31,13 +31,20 @@ CANVAS_MM = {
     "ex11_bar_vs_control": (38.5, 65),
     "ex12_bar_pairwise": (40.5, 65),
     "ex13_bar_ranked": (56, 65),
+    "ex14_ranked_significance_outline": (74.9, 81.5),
+    "ex15_direction_counts": (86.8, 59.5),
+    "ex16_bar_grid": (238, 227.1),
+    "ex17_box_grid": (110.1, 123.2),
 }
 
 ROWS = [["ex1_scatter_panels", "ex2_heatmap", "ex3_dotplot"],
         ["ex4_multipanel_qc", "ex7_forest_plot"],
         ["ex5_boxplot_jitter", "ex6_line_ci_band", "ex8_survival_km",
          "ex9_correlation_matrix", "ex10_stacked_composition"],
-        ["ex11_bar_vs_control", "ex12_bar_pairwise", "ex13_bar_ranked"]]
+        ["ex11_bar_vs_control", "ex12_bar_pairwise", "ex13_bar_ranked"],
+        ["ex14_ranked_significance_outline", "ex15_direction_counts",
+         "ex17_box_grid"],
+        ["ex16_bar_grid"]]
 
 
 def main():

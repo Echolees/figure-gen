@@ -61,6 +61,15 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     -> 30 mm panel + 13 mm of axis labels = 43 mm canvas), widen it when there are more categories
     (10 -> 60 mm panel -> 73 mm canvas). Never shrink the bars to make a figure fit, never leave
     dead space beside the bars.
+10e. **Boxes use exactly the bar constants** (`figgen_palette.BOX`): box width 4.5 mm, 0.7 mm
+    between the boxes inside one category, 1.5 mm between categories, 1.5 mm to each axis end.
+    Size the panel from `figgen_template.box_geometry(n_categories)` and let the **canvas width
+    follow the boxes** (one category with two boxes = 12.7 mm of panel); never shrink a box to
+    make a figure fit. A small-multiple grid gives every cell the height its row count needs.
+10f. **Panel grids**: bars/boxes keep their fixed geometry, so a grid cell's height follows the
+    number of rows and the whole canvas grows with it. Choose the column count automatically -
+    among the layouts that keep the whole figure inside 1:2 ... 2:1, take the one closest to
+    square - and never let a wrapped title line outgrow its column.
 10c. **Raw data points on bars use the scatter look**: pastel fill + mid-tone 0.5 pt edge
     (`PASTELS["blue"]` etc.), `s = 16 pt^2`, alpha 0.85, jitter ~0.11 slot, drawn under the error
     bars. Bars that are single measurements (library size, one value per sample) get no points.
@@ -72,6 +81,35 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     never hide them.
 11. **Every delivered figure must pass the checker**: `scripts/svg_style.py check fig.svg`
     (add `--allow-opacity` for dense scatter) and print `result : OK`.
+
+12. **Fill and stroke always come as a pair.** Every bar, stacked segment (including the grey
+    "not significant" one), box, legend swatch and group strip carries its pastel fill plus the
+    matching mid-tone 0.5 pt edge. The only elements without an edge are the dense background
+    clouds (volcano / MA / dispersion) - that is a file-size exception, not a style choice.
+
+13. **Scatter markers use a 0.25 pt edge** (volcano, MA, PCA, dispersion); axes, dashes, bars,
+    boxes, leaders and dot plots stay at 0.5 pt. Validate such a file with
+    `svg_style.py check fig.svg --stroke 0.25,0.5 --allow-opacity` (or with `save(..., stroke=...)`,
+    or `check=False` plus `scripts/check_figures.py`).
+
+14. **Labels are complete.** Row and category labels wrap on word boundaries (2-3 lines) and are
+    only shortened when the line budget is exhausted; every wrapped line - including the last -
+    must fit inside the label gutter, and the gutter is sized from the **widest line**, not from
+    the whole label. Never truncate while lines are still available, and never let a long label
+    widen or overflow the canvas (`figgen_template.wrap_label` / `label_mm`).
+
+15. **Heat maps (final style, 2026-10-13)**: sample labels rotated 90 deg **below** the matrix;
+    **no group strip and no group names**; the colour bar sits right under the labels, exactly as
+    wide as the matrix, with its ticks below. Row labels wrap without truncation. The colour range
+    is +/-1.5 by default, but **tightened to the data (98th percentile of |z|, floor 0.8) whenever
+    that percentile is below 1.25**, so a flat matrix still spans a wide part of the ramp; the
+    colour-bar ticks follow the chosen range. Explicit vmin/vmax (correlation, distance) win.
+
+16. **Significance is encoded with the outline, not by greying a series out**: in ranked bar
+    figures (NES-style) the fill shows direction and the edge shows significance - black edge for
+    FDR < 0.05, grey edge for FDR >= 0.05. Stacked count bars print one compact label at the outer
+    end of the bar (`10 day / 1 month / n.s.`, e.g. `28/37/62`) instead of numbers inside the
+    segments - narrow segments otherwise overlap.
 
 ## Workflow
 
@@ -99,13 +137,23 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
    | bars vs control, comparison rules + stars | `assets/examples/ex11_bar_vs_control.py` |
    | bars with pairwise comparison rules | `assets/examples/ex12_bar_pairwise.py` |
    | ranked horizontal bars + significance column | `assets/examples/ex13_bar_ranked.py` |
+   | ranked bars, direction = fill + significance = outline | `assets/examples/ex14_ranked_significance_outline.py` |
+   | stacked direction counts, counts outside the bar | `assets/examples/ex15_direction_counts.py` |
+   | small-multiple horizontal-bar grid (fixed bar thickness) | `assets/examples/ex16_bar_grid.py` |
+   | small-multiple box grid (fixed box geometry) | `assets/examples/ex17_box_grid.py` |
 
    Shared helpers: `assets/figgen_template.py` (`new_figure`, `panel`, `finish`, `letter`,
    `dot_sizes`, `save`), palette and geometry constants: `assets/figgen_palette.py`,
    rcParams: `assets/figgen_style.mplstyle`.
 4. Save through `ft.save(fig, stem)` - it writes `<stem>.svg` (master) + `<stem>.png` (600 dpi
-   preview) and runs the checker itself, raising if the result is not OK.
+   preview) and runs the checker itself, raising if the result is not OK. Pass
+   `allow_opacity=True` for dense scatter and `stroke="0.25,0.5"` (with `check=False`) for
+   figures whose markers carry 0.25 pt edges.
 5. Deliver the SVG plus the script; keep the PNG only as a preview.
+6. **Before handing over a batch**, run
+   `python scripts/check_figures.py "<folder>/*/figures/*.svg" --allow-opacity` (plus
+   `--stroke-exceptions` for the scatter panels): it re-runs the style check and adds
+   "not an empty figure" and "nothing outside the canvas".
 
 ## Batch consistency
 
@@ -113,7 +161,7 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
   the examples), not editing a single figure.
 - Same canvas sizes, same axis skeleton per chart type, same semantic colours across all figures
   of a batch.
-- After touching any constant or template, re-run all 13 examples and refresh
+- After touching any constant or template, re-run all 17 examples and refresh
   `assets/previews/figgen_examples.png`, so the documented look and the actual look never drift.
 
 ## Boundaries

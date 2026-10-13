@@ -1,6 +1,6 @@
 # FigGen 示例（可直接运行）
 
-这 13 个脚本覆盖目前用到的全部图型，**每个脚本本身就是一份模板**：改数据、改轴标题即可，
+这 17 个脚本覆盖目前用到的全部图型，**每个脚本本身就是一份模板**：改数据、改轴标题即可，
 不要另起一套颜色和线宽。
 
 ```powershell
@@ -29,6 +29,10 @@ python ex1_scatter_panels.py
 | `ex11_bar_vs_control.py` | 38.5 × 65 | 柱状：每个处理组与对照比较，**横线跨被比较的两根柱**、星号居中（`sig_compare`） |
 | `ex12_bar_pairwise.py` | 40.5 × 65 | 柱状：选定的成对比较，横线按等差高度堆叠 |
 | `ex13_bar_ranked.py` | 56 × 65 | 排行横条 + 右侧星号列（横条厚 4.5 mm、节距 6.0 mm） |
+| `ex14_ranked_significance_outline.py` | 75 × 82 | 排行条：填充 = 方向、**描边 = 显著性**（黑边 FDR<0.05 / 灰边 ≥0.05） |
+| `ex15_direction_counts.py` | 87 × 60 | 堆叠方向计数：每段都描边，计数写成条形外侧的 `A/B/n.s.` |
+| `ex16_bar_grid.py` | 238 × 227 | 条形小多图网格：柱厚恒定 4.5 mm、列数自动选择、标题折行 |
+| `ex17_box_grid.py` | 110 × 123 | 箱线小多图网格：箱宽 = 柱宽 4.5 mm、画布随箱体压缩 |
 
 ## 数据来源规则
 
@@ -40,7 +44,7 @@ python ex1_scatter_panels.py
 
 ## 改了常量之后
 
-`assets/figgen_palette.py` 里任何颜色/尺寸常量变动后，重跑 13 个示例并刷新
+`assets/figgen_palette.py` 里任何颜色/尺寸常量变动后，重跑 17 个示例并刷新
 `assets/previews/`（含总览 `figgen_examples.png`），保证模板与规范始终一致。
 
 刷新预览用：`python make_previews.py` —— 它按**统一的 2.6 px/mm**重采样所有示例，

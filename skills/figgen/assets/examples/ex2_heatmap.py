@@ -1,9 +1,18 @@
-"""ex2 - z-score heatmap with a group strip and a horizontal colour bar (85 x 195 mm).
+"""ex2 - z-score heatmap, final style (2026-10-13).
 
-Rules shown: blue -> white -> yellow ramp taken from the scatter edge colours,
-vmin/vmax = +/-1.5 (clipped), no separators between cells (same-colour cell
-outline kills the pcolormesh seams), group strip in the same two colours with
-black labels, colour bar below the matrix and exactly as wide as it.
+Rules shown:
+
+* sample labels rotated 90 deg **below** the matrix, **no group strip / no group
+  names** (the sample-name prefix carries the grouping);
+* blue -> white -> second-colour ramp built from the scatter edge colours,
+  no separators between cells (same-colour cell outline kills the pcolormesh
+  seams);
+* the colour range adapts: +/-1.5 by default, tightened to the 98th percentile
+  of |z| (floor 0.8) when the matrix is flatter than that - otherwise every cell
+  sits in the pale middle of the ramp;
+* colour bar right under the labels, exactly as wide as the matrix, ticks below.
+
+The matrix here is deliberately flat (|z| p98 ~ 1.0), so the range tightens.
 """
 
 import os
@@ -31,13 +40,18 @@ genes = ["Gene%02d" % (i + 1) for i in range(rows)]
 labels = ["A_%d" % (i + 1) for i in range(4)] + ["B_%d" % (i + 1) for i in range(4)]
 cmap = LinearSegmentedColormap.from_list("figgen_div", HM["stops"])
 
-# whole-figure ratio ~0.96: matrix + group strip + colour bar + labels
-# portrait: one side stays at 65 mm, height is what the 30 rows need
-W, H = 65.0, 130.0
+# adaptive colour range (see references/svg_spec.md section 6.2)
+p98 = float(np.percentile(np.abs(z), 98))
+lim = HM["vmax"] if p98 >= 1.25 else max(0.8, float(np.ceil(p98 * 10) / 10))
+vmin, vmax = -lim, lim
+
+# 65 mm wide; the height is what 30 rows plus the label band and colour bar need
+label_band = ft.col_label_extent_mm(labels, 90) + 12.0
+W, H = 65.0, 99.0 + 2.5 + label_band
 fig = ft.new_figure(W, H)
-ax = ft.panel(fig, W, H, left=22, bottom=27, width=36, height=99)
+ax = ft.panel(fig, W, H, left=22, bottom=label_band, width=36, height=99)
 xx, yy = np.meshgrid(np.arange(cols + 1), np.arange(rows + 1))
-im = ax.pcolormesh(xx, yy, z, cmap=cmap, vmin=HM["vmin"], vmax=HM["vmax"],
+im = ax.pcolormesh(xx, yy, z, cmap=cmap, vmin=vmin, vmax=vmax,
                    edgecolors="face", linewidth=LW, antialiased=False)
 ax.set_xlim(0, cols)
 ax.set_ylim(rows, 0)
@@ -49,28 +63,16 @@ ax.tick_params(axis="both", length=0, width=LW, pad=1.5)
 for side in ax.spines.values():
     side.set_visible(False)
 
-# sample-group strip: same two colours as the matrix ends, one continuous bar
-axg = ft.panel(fig, W, H, left=22, bottom=127, width=36, height=2.6)
-axg.add_patch(plt.Rectangle((0, 0), 4, 1, facecolor=HM["stops"][0], edgecolor="none"))
-axg.add_patch(plt.Rectangle((4, 0), 4, 1, facecolor=HM["stops"][-1], edgecolor="none"))
-axg.add_patch(plt.Rectangle((0, 0), 8, 1, facecolor="none", edgecolor="#404040",
-                            linewidth=LW))
-axg.set_xlim(0, cols)
-axg.set_ylim(0, 1)
-axg.axis("off")
-axg.text(2, 1.5, "Group A", ha="center", va="bottom", fontsize=FS, color="black")
-axg.text(6, 1.5, "Group B", ha="center", va="bottom", fontsize=FS, color="black")
-
-# colour bar: horizontal, under the matrix, exactly as wide as the matrix
+# colour bar: horizontal, right under the sample labels, as wide as the matrix
 axcb = ft.panel(fig, W, H, left=22, bottom=10, width=36, height=3.0)
-grad = np.linspace(HM["vmin"], HM["vmax"], 160).reshape(1, -1)
+grad = np.linspace(vmin, vmax, 160).reshape(1, -1)
 axcb.pcolormesh(np.linspace(0, 1, 161), [0, 1], grad, cmap=cmap,
-                vmin=HM["vmin"], vmax=HM["vmax"], shading="flat",
+                vmin=vmin, vmax=vmax, shading="flat",
                 edgecolors="face", linewidth=LW, antialiased=False)
 axcb.set_xlim(0, 1)
 axcb.set_yticks([])
 axcb.set_xticks([0, 0.5, 1.0])
-axcb.set_xticklabels(["%g" % HM["vmin"], "0", "+%g" % HM["vmax"]])
+axcb.set_xticklabels(["%g" % vmin, "0", "+%g" % vmax])
 axcb.tick_params(axis="x", length=2.8, width=LW, labelsize=FS, pad=1.5)
 for side in axcb.spines.values():
     side.set_linewidth(LW)

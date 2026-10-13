@@ -65,7 +65,8 @@ TERMS = {
 # stacked 12-row panels plus their x-axis labels actually need
 W, H = 130.0, 195.0
 body = 40.0
-LAYOUT = {"I": (60.0, 154.0), "II": (60.0, 90.0), "III": (60.0, 26.0)}
+# bottom row, middle row, top row - the top row leaves room for its caption
+LAYOUT = {"I": (60.0, 152.0), "II": (60.0, 88.0), "III": (60.0, 24.0)}
 fig = ft.new_figure(W, H)
 counts_all = [c for rows in TERMS.values() for _, _, c in rows]
 c_min, c_max = min(counts_all), max(counts_all)
@@ -99,7 +100,7 @@ for k, ont in enumerate(ONTOLOGIES):
     ax.set_xlim(0, max(xs) * 1.12)
     ax.set_xlabel("$-\\log_{10}$ adjusted $p$", fontsize=10)
     ft.finish(ax, frame="L")
-    ax.text(1.0, 1.06, "Set %s" % ont, transform=ax.transAxes, fontsize=FS,
+    ax.text(1.0, 1.0, "Set %s" % ont, transform=ax.transAxes, fontsize=FS,
             ha="right", va="bottom", color="#404040")
 
 # compact legend: both rows right-aligned to the plot edge, in the bottom margin

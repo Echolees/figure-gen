@@ -34,7 +34,8 @@ XLINK_NS = "http://www.w3.org/1999/xlink"
 ET.register_namespace("", SVG_NS)
 ET.register_namespace("xlink", XLINK_NS)
 
-STROKE_PT = 0.5
+STROKE_PT = 0.5            # primary stroke width (also the `fix` target)
+STROKES_PT = (0.5,)        # allowed stroke widths, e.g. (0.25, 0.5) for scatter figures
 FONT_SIZES_PT = (8.0, 10.0)
 ALLOW_OPACITY = False
 FONT_STACK = "Arial, Helvetica, sans-serif"
@@ -324,10 +325,12 @@ def audit(path):
         issue("warn", "font-size",
               "%d <text> element(s) have no font-size (inherits an undefined default)" %
               text_without_size)
-    bad_strokes = sorted(k for k in stroke_hist if abs(k - STROKE_PT) > 1e-6)
+    bad_strokes = sorted(k for k in stroke_hist
+                         if all(abs(k - v) > 1e-6 for v in STROKES_PT))
     if bad_strokes:
         issue("error", "stroke-width",
-              "strokes not at 0.5 pt: " + ", ".join("%.3f pt (x%d)" % (k, stroke_hist[k]) for k in bad_strokes))
+               "strokes outside %s pt: " % "/".join("%g" % v for v in STROKES_PT)
+               + ", ".join("%.3f pt (x%d)" % (k, stroke_hist[k]) for k in bad_strokes))
     bad_fonts = sorted(k for k in font_hist if all(abs(k - f) > 1e-6 for f in FONT_SIZES_PT))
     if bad_fonts:
         issue("error", "font-size",
@@ -521,7 +524,7 @@ def print_report(report):
 
 
 def main(argv=None):
-    global STROKE_PT, FONT_SIZES_PT, ALLOW_OPACITY
+    global STROKE_PT, STROKES_PT, FONT_SIZES_PT, ALLOW_OPACITY
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p_check = sub.add_parser("check", help="audit an SVG")
@@ -531,14 +534,17 @@ def main(argv=None):
     p_fix.add_argument("svg")
     p_fix.add_argument("--out", dest="out_path")
     for parser in (p_check, p_fix):
-        parser.add_argument("--stroke", type=float, default=STROKE_PT,
-                            help="required stroke width in pt (default 0.5)")
+        parser.add_argument("--stroke", default="0.5",
+                            help="allowed stroke width(s) in pt, comma separated "
+                                 "(default 0.5; use 0.25,0.5 for figures whose scatter "
+                                 "markers carry 0.25 pt edges)")
         parser.add_argument("--font-sizes", dest="font_sizes", default="8,10",
                             help="allowed text sizes in pt, comma separated (default 8,10)")
         parser.add_argument("--allow-opacity", dest="allow_opacity", action="store_true",
                             help="treat opacity as an accepted choice (dense scatter markers)")
     args = ap.parse_args(argv)
-    STROKE_PT = args.stroke
+    STROKES_PT = tuple(float(v) for v in str(args.stroke).split(",") if v.strip()) or (0.5,)
+    STROKE_PT = STROKES_PT[0]
     FONT_SIZES_PT = tuple(float(v) for v in str(args.font_sizes).split(",") if v.strip())
     ALLOW_OPACITY = bool(args.allow_opacity)
 
