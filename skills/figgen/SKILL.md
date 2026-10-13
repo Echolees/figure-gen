@@ -76,12 +76,14 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     square - and never let a wrapped title line outgrow its column.
 10c. **Raw data points on bars use the scatter look**: pastel fill + mid-tone 0.5 pt edge
     (`PASTELS["blue"]` etc.), `s = 16 pt^2`, alpha 0.85, drawn under the error bars. Take the
-    jittered x offsets from **`ft.jitter_offsets(n, bar_width, rng)`**: the spread is **0.055 bar
-    widths** and the offsets are clamped to +/-0.30 bar widths, so a marker can never leave its
-    bar.  Scale the jitter with the *bar*, never with the category slot - a three-series group has
-    a 16.4 mm slot around a 4.5 mm bar, and slot-scaled jitter (the old "0.11 slot") puts ~13 % of
-    the markers outside the bars (2026-10-13).  Bars that are single measurements (library size,
-    one value per sample) get no points.
+    jittered x offsets from **`ft.jitter_offsets(n, bar_width, rng)`**: **uniform** over
+    **+/-0.35 bar widths**, so the point *centres* stay inside the bar while the points spread over
+    that whole band.  Two traps, both hit on 2026-10-13: scale with the **bar** and never with the
+    category slot (a three-series group has a 16.4 mm slot around a 4.5 mm bar; slot-scaled jitter
+    puts ~13 % of the markers outside the bars), and draw it **uniform** rather than normal (with
+    three replicates a small-sigma normal leaves two thirds of the points in the middle tenth -
+    "everything huddled in the centre").  Bars that are single measurements (library size, one
+    value per sample) get no points.
 10d. **Significance marker = plain rule + label** (`figgen_template.sig_line` for one bar,
     `sig_compare` for a pair): a **0.5 pt horizontal rule with no end stubs** that spans exactly the
     **two bars the p-value was computed between**. The star is anchored on its **glyph ink**

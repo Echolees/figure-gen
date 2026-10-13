@@ -399,22 +399,26 @@ def bar_positions(centre, n_series, offset):
             for i in range(n_series)]
 
 
-def jitter_offsets(size, bar_width, rng, spread=0.055, limit=0.30):
-    """Jittered x offsets for raw points on a bar, in DATA units.
+def jitter_offsets(size, bar_width, rng, spread=0.35):
+    """Jittered x offsets for raw points on a bar, in DATA units, **uniform**.
 
-    `bar_width` is the second value `bar_geometry()` returns.  The spread scales
-    with the **bar**, not with the category slot: a three-series group has a
-    16.4 mm slot around a 4.5 mm bar, so slot-scaled jitter walks the markers off
-    the bar (2026-10-13 - "some points drift outside the bar").  Offsets are
-    clamped to +/-`limit` bar widths, which keeps the marker edge inside the bar
-    (0.30 + 0.8 mm / 4.5 mm = 0.48 < 0.5 of the width).
+    `bar_width` is the second value `bar_geometry()` returns; offsets are drawn
+    uniformly from +/-`spread` (default 0.35) bar widths, so the point **centres**
+    stay inside their bar and the points spread over that whole band instead of
+    piling up in the middle.  Two traps, both hit on 2026-10-13:
+
+    * scale the jitter with the **bar**, never with the category slot (a
+      three-series group has a 16.4 mm slot around a 4.5 mm bar - slot-scaled
+      jitter puts ~13 % of the markers outside the bars);
+    * draw it **uniform**, not normal: with three replicates a small-sigma normal
+      leaves two thirds of the points in the middle tenth of the bar ("all points
+      huddled in the centre").
 
         offs = ft.jitter_offsets(vals.size, bar_w, rng)
         ax.scatter(xpos + offs, vals, s=16, ...)
     """
     import numpy as np
-    offsets = rng.normal(0.0, spread * bar_width, size)
-    return np.clip(offsets, -limit * bar_width, limit * bar_width)
+    return rng.uniform(-spread * bar_width, spread * bar_width, size)
 
 
 def place_rules(comparisons, positions, tops, panel_height_mm, ylim_top,
