@@ -38,7 +38,7 @@ STROKE_PT = 0.5            # primary stroke width (also the `fix` target)
 STROKES_PT = (0.5,)        # allowed stroke widths, e.g. (0.25, 0.5) for scatter figures
 FONT_SIZES_PT = (8.0, 10.0)
 ALLOW_OPACITY = False
-FONT_STACK = "Arial, Helvetica, sans-serif"
+FONT_STACK = "Arial"   # single family: Illustrator chokes on fallback chains
 UNIT_TO_PT = {"pt": 1.0, "mm": 72.0 / 25.4, "cm": 72.0 / 2.54,
               "in": 72.0, "px": 0.75, "": 0.75, None: 0.75}
 LENGTH_RE = re.compile(r"^\s*([-+]?[0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?)\s*([a-z%]*)\s*$")

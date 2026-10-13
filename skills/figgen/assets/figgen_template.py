@@ -18,6 +18,7 @@ All lengths in this module are millimetres (canvas) or points (text/strokes).
 """
 
 import os
+import re
 import subprocess
 import sys
 
@@ -314,6 +315,28 @@ def sig_compare(ax, x1, x2, y, label, gap_mm=None, fontsize=8, lw=None, **kw):
                     gap_mm=gap_mm, **kw)
 
 
+def tidy_font_family(svg_path):
+    """Collapse the font fallback chain in an exported SVG to a single family.
+
+    matplotlib writes the whole rcParams stack into every <text> element
+    (``font: 8px 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans',
+    sans-serif``).  Illustrator resolves each name in turn and pops an
+    "unknown problem" dialog for the ones it cannot find, so the delivered SVG
+    declares Arial only - the fallback chain stays in the mplstyle, where it is
+    used for rendering (Liberation Sans is metric-compatible with Arial).
+    """
+    text = open(svg_path, encoding="utf-8").read()
+    fixed = re.sub(r"""(['"])Arial\1(\s*,\s*(['"])(?:Helvetica|Liberation Sans|DejaVu Sans|sans-serif)\3)+""",
+                   "Arial", text)
+    fixed = re.sub(r"Arial\s*,\s*(?:Helvetica|Liberation Sans|DejaVu Sans)(?:\s*,\s*sans-serif)?",
+                   "Arial", fixed)
+    fixed = re.sub(r"Arial\s*,\s*sans-serif", "Arial", fixed)
+    if fixed != text:
+        with open(svg_path, "w", encoding="utf-8") as handle:
+            handle.write(fixed)
+        return True
+    return False
+
 def save(fig, stem, dpi=600, check=True, allow_opacity=False, quiet=False, stroke=None):
     """Write <stem>.svg (master) + <stem>.png (preview) and verify the SVG.
 
@@ -340,6 +363,7 @@ def save(fig, stem, dpi=600, check=True, allow_opacity=False, quiet=False, strok
             except OSError:
                 pass
     fig.savefig(svg_path)
+    tidy_font_family(svg_path)
     fig.savefig(png_path, dpi=dpi)
     plt.close(fig)
     for bak in backups:

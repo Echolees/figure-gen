@@ -12,8 +12,7 @@ import sys
 import numpy as np
 from matplotlib.lines import Line2D    # noqa: E402
 
-SKILL = r"C:\Users\MorzL\.codex\skills\figgen"
-sys.path.insert(0, os.path.join(SKILL, "assets"))
+sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
 import figgen_template as ft          # noqa: E402
 import figgen_palette as fp           # noqa: E402
 
