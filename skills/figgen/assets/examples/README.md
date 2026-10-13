@@ -1,6 +1,6 @@
 # FigGen 示例（可直接运行）
 
-这 17 个脚本覆盖目前用到的全部图型，**每个脚本本身就是一份模板**：改数据、改轴标题即可，
+这 18 个脚本覆盖目前用到的全部图型，**每个脚本本身就是一份模板**：改数据、改轴标题即可，
 不要另起一套颜色和线宽。
 
 ```powershell
@@ -33,6 +33,7 @@ python ex1_scatter_panels.py
 | `ex15_direction_counts.py` | 87 × 60 | 堆叠方向计数：每段都描边，计数写成条形外侧的 `A/B/n.s.` |
 | `ex16_bar_grid.py` | 238 × 227 | 条形小多图网格：柱厚恒定 4.5 mm、列数自动选择、标题折行 |
 | `ex17_box_grid.py` | 110 × 123 | 箱线小多图网格：箱宽 = 柱宽 4.5 mm、画布随箱体压缩 |
+| `ex18_caption_and_key.py` | 94 × 58 | 自解释图：角上色键放数据空角 + 底部一行图注（先占边距再画轴）；系列图共用同一句图注 |
 
 ## 数据来源规则
 
@@ -44,7 +45,7 @@ python ex1_scatter_panels.py
 
 ## 改了常量之后
 
-`assets/figgen_palette.py` 里任何颜色/尺寸常量变动后，重跑 17 个示例并刷新
+`assets/figgen_palette.py` 里任何颜色/尺寸常量变动后，重跑 18 个示例并刷新
 `assets/previews/`（含总览 `figgen_examples.png`），保证模板与规范始终一致。
 
 刷新预览用：`python make_previews.py` —— 它按**统一的 2.6 px/mm**重采样所有示例，

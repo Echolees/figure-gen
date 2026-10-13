@@ -279,6 +279,42 @@ def legend_rows(fig, canvas_w, canvas_h, right_mm, bottom_mm, rows, fontsize=8,
     return ax
 
 
+# --------------------------------------------------------------------------
+# self-explaining figures (2026-10-13): a figure delivered on its own carries
+# the key / caption a reader needs.  A series of figures keeps ONE identical
+# caption block - never a different caption per file or per panel.
+# --------------------------------------------------------------------------
+CAPTION = {"band_mm": 4.6, "line_mm": 3.2, "left_mm": 2.0, "bottom_mm": 1.4,
+           "color": "#555555"}
+
+
+def caption_band_mm(text=None):
+    """Bottom band a caption needs (0.0 when there is none).
+
+    Add it to the bottom margin of the canvas before anything is drawn, so the
+    caption never collides with the axis title, tick labels or colour bar.
+    """
+    if not text:
+        return 0.0
+    return CAPTION["band_mm"] + CAPTION["line_mm"] * str(text).count("\n")
+
+
+def caption(fig, canvas_w, canvas_h, text, left_mm=None, bottom_mm=None,
+            fontsize=8, color=None):
+    """One line (or one small block) of explanatory text at the canvas foot.
+
+    Use it for figures whose encoding is not obvious from the axes alone; the
+    colour semantics themselves belong in a colour key (``legend_rows`` /
+    ``legend_strip``), which every figure with semantic colours must carry.
+    """
+    left_mm = CAPTION["left_mm"] if left_mm is None else left_mm
+    bottom_mm = CAPTION["bottom_mm"] if bottom_mm is None else bottom_mm
+    color = CAPTION["color"] if color is None else color
+    return fig.text(left_mm / canvas_w, bottom_mm / canvas_h, text,
+                    fontsize=fontsize, ha="left", va="bottom", color=color,
+                    linespacing=1.3)
+
+
 def sig_star(ax, x, y, label, fontsize=8, gap_mm=None, **kw):
     """Significance label ('ns', '*', '**', '***') above a bar / error bar.
 

@@ -111,6 +111,15 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     end of the bar (`10 day / 1 month / n.s.`, e.g. `28/37/62`) instead of numbers inside the
     segments - narrow segments otherwise overlap.
 
+17. **Every delivered figure explains itself; a series shares one caption.** A single figure
+    carries the colour key it needs (`legend_rows` / `legend_strip`, or a project wrapper such as
+    `direction_key()` / `group_key()`), placed in the empty corner the data leaves free; when the
+    encoding is not obvious from the axes alone, a one-line caption at the foot of the canvas
+    (`figgen_template.caption()`, with `caption_band_mm()` reserved in the bottom margin first).
+    A reader must be able to interpret the file without the manuscript caption. Figures that
+    belong to one series - the modules of a programme, the genes of a gene set, the panels of one
+    canvas - repeat **one identical** caption block; never a different key or caption per panel.
+
 ## Workflow
 
 1. Read [references/svg_spec.md](references/svg_spec.md) - the executing standard: canvas and axes
