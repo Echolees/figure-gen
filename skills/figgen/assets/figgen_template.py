@@ -399,6 +399,24 @@ def bar_positions(centre, n_series, offset):
             for i in range(n_series)]
 
 
+def jitter_offsets(size, bar_width, rng, spread=0.055, limit=0.30):
+    """Jittered x offsets for raw points on a bar, in DATA units.
+
+    `bar_width` is the second value `bar_geometry()` returns.  The spread scales
+    with the **bar**, not with the category slot: a three-series group has a
+    16.4 mm slot around a 4.5 mm bar, so slot-scaled jitter walks the markers off
+    the bar (2026-10-13 - "some points drift outside the bar").  Offsets are
+    clamped to +/-`limit` bar widths, which keeps the marker edge inside the bar
+    (0.30 + 0.8 mm / 4.5 mm = 0.48 < 0.5 of the width).
+
+        offs = ft.jitter_offsets(vals.size, bar_w, rng)
+        ax.scatter(xpos + offs, vals, s=16, ...)
+    """
+    import numpy as np
+    offsets = rng.normal(0.0, spread * bar_width, size)
+    return np.clip(offsets, -limit * bar_width, limit * bar_width)
+
+
 def place_rules(comparisons, positions, tops, panel_height_mm, ylim_top,
                 marker_mm=0.0, tick_step=None, fontsize=8, rule_gap_mm=None):
     """The one recipe for comparison rules: clearance, stacking, axis growth.

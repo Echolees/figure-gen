@@ -67,7 +67,7 @@ for cat in range(len(CATEGORIES)):
         mean, sd = float(vals.mean()), float(vals.std(ddof=1))
         ax.bar(xpos, mean, width=bar_w, color=colour["fill"],
                edgecolor=colour["edge"], linewidth=LW, zorder=2)
-        ax.scatter(xpos + rng.normal(0.0, 0.06, vals.size), vals, s=16,
+        ax.scatter(xpos + ft.jitter_offsets(vals.size, bar_w, rng), vals, s=16,
                    facecolor=point["fill"], edgecolor=point["edge"],
                    linewidths=LW, alpha=0.85, zorder=3)
         ax.errorbar(xpos, mean, yerr=sd, fmt="none", ecolor=colour["edge"],

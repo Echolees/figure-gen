@@ -39,7 +39,7 @@ peaks = []
 for xi, v in zip(x, values):
     points = rng.normal(v, 2.6, 6)
     peaks.append(float(points.max()))
-    ax.scatter(rng.normal(xi, 0.05, 6), points, s=16,
+    ax.scatter(xi + ft.jitter_offsets(points.size, bar_w, rng), points, s=16,
                facecolor=fp.PASTELS["blue"]["fill"],
                edgecolor=fp.PASTELS["blue"]["edge"], linewidths=LW,
                alpha=0.85, zorder=3)
