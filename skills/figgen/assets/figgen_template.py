@@ -90,16 +90,25 @@ def bar_geometry(n_categories, n_series=1):
     """Fixed bar geometry for a bar panel (see fp.BAR).
 
     Returns (panel_width_mm, bar_width, offset, xlim): place the axes with
-    `panel_width_mm`, apply `xlim`, and draw each bar with `bar_width` at
-    `x` (single series) or `x +/- offset` (n_series > 1). One data unit is one
-    category slot, so the bar width in mm never changes.
+    `panel_width_mm`, apply `xlim`, and draw each bar with `bar_width` at the
+    category centre offset by half a bar pitch:
+
+        step = 2 * offset                       # 0 for a single series
+        position(i) = category + (i - (n_series - 1) / 2.0) * step
+
+    (two series: `x -/+ offset`).  One data unit is one category slot, so the bar
+    width in mm never changes.  The returned panel width covers the **outermost
+    bar of every group** - before 2026-10-13 it counted a single bar, so grouped
+    panels came out ~16 mm too narrow and the outer bars were drawn off the axes.
     """
     slot = fp.bar_slot_mm(n_series)
     width = fp.BAR["width_mm"] / slot
-    offset = (fp.BAR["width_mm"] + fp.BAR["inner_gap_mm"]) / 2.0 / slot if n_series > 1 else 0.0
+    step = (fp.BAR["width_mm"] + fp.BAR["inner_gap_mm"]) / slot
+    offset = step / 2.0 if n_series > 1 else 0.0
     pad = fp.BAR["pad_mm"] / slot
-    x_lo = -width / 2.0 - pad                     # 1 mm from the y axis to the first bar
-    x_hi = (n_categories - 1) + width / 2.0 + pad  # 1 mm from the last bar to the axis end
+    half = (n_series - 1) / 2.0 * step + width / 2.0   # outermost bar edge
+    x_lo = -half - pad                     # 1.5 mm from the y axis to the first bar
+    x_hi = (n_categories - 1) + half + pad  # 1.5 mm from the last bar to the axis end
     return (x_hi - x_lo) * slot, width, offset, (x_lo, x_hi)
 
 
@@ -310,21 +319,112 @@ def caption(fig, canvas_w, canvas_h, text, left_mm=None, bottom_mm=None,
     left_mm = CAPTION["left_mm"] if left_mm is None else left_mm
     bottom_mm = CAPTION["bottom_mm"] if bottom_mm is None else bottom_mm
     color = CAPTION["color"] if color is None else color
-    return fig.text(left_mm / canvas_w, bottom_mm / canvas_h, text,
-                    fontsize=fontsize, ha="left", va="bottom", color=color,
-                    linespacing=1.3)
+    artist = fig.text(left_mm / canvas_w, bottom_mm / canvas_h, text,
+                      fontsize=fontsize, ha="left", va="bottom", color=color,
+                      linespacing=1.3)
+    # matplotlib does not clip fig.text: an over-long caption silently runs off
+    # the canvas and the exported file looks fine until someone opens it.  Measure
+    # the rendered width and fail loudly instead (2026-10-13).
+    try:
+        fig.canvas.draw()
+        width_mm = artist.get_window_extent(fig.canvas.get_renderer()).width \
+            / fig.dpi * 25.4
+    except Exception:                       # headless canvas without a renderer
+        return artist
+    room_mm = canvas_w - left_mm - 0.5
+    if width_mm > room_mm:
+        raise ValueError(
+            "caption line is %.1f mm wide but only %.1f mm fit - wrap it with "
+            "\\n or shorten it: %r" % (width_mm, room_mm, str(text)[:60]))
+    return artist
+
+
+def star_ink(fontsize=8, glyph="*"):
+    """(ink bottom, ink height) of a glyph above the baseline, in mm.
+
+    Arial's asterisk ink starts **1.20 mm above the baseline** and is 0.86 mm
+    tall at 8 pt.  matplotlib's "bottom" anchor sits on the descent line instead
+    (~0.6 mm lower), so a line-box anchored star floats ~1.9 mm above its rule
+    and then touches the rule stacked above it (measured 2026-10-13).
+    """
+    from matplotlib.textpath import TextPath
+    ext = TextPath((0.0, 0.0), str(glyph)[:1], size=fontsize).get_extents()
+    return ext.y0 * fp.MM_PER_PT, (ext.y1 - ext.y0) * fp.MM_PER_PT
+
+
+def star_headroom_mm(fontsize=8, gap_mm=None, glyph="*"):
+    """How far the label block reaches above its rule, in mm."""
+    gap = fp.SIG["star_gap_mm"] if gap_mm is None else gap_mm
+    return gap + star_ink(fontsize, glyph)[1]
 
 
 def sig_star(ax, x, y, label, fontsize=8, gap_mm=None, **kw):
     """Significance label ('ns', '*', '**', '***') above a bar / error bar.
 
-    The mapping (e.g. * p<0.05, ** p<0.01, *** p<0.001) belongs in the figure
-    caption. `gap_mm` defaults to the fixed SIG["star_gap_mm"] (1 mm = 2.835 pt).
+    The label is anchored on the glyph **ink** (`star_ink`), so `gap_mm` is the
+    distance a reader actually sees between the anchor point and the star; it
+    defaults to `SIG["star_gap_mm"]` = 0.25 mm.  The mapping (e.g. * p<0.05,
+    ** p<0.01, *** p<0.001) belongs in the figure caption.
     """
     gap = fp.SIG["star_gap_mm"] if gap_mm is None else gap_mm
-    return ax.annotate(label, xy=(x, y), xytext=(0, gap * 2.835),
-                       textcoords="offset points", ha="center", va="bottom",
+    ink_bottom, _ = star_ink(fontsize, str(label).strip()[:1] or "*")
+    return ax.annotate(label, xy=(x, y),
+                       xytext=(0.0, (gap - ink_bottom) / fp.MM_PER_PT),
+                       textcoords="offset points", ha="center", va="baseline",
                        fontsize=fontsize, **kw)
+
+
+def group_clearance(positions, tops, x1, x2, pad_mm=0.0, mm_per_unit=None):
+    """Data height a comparison rule has to clear (2026-10-13).
+
+    `positions`/`tops` are the x positions and the **drawn** top of every bar -
+    mean + SD, the whisker cap, or the topmost jittered marker, because with a
+    small n the highest point is often above mean + SD - and `x1`/`x2` are the
+    rule ends.  The rule must clear every bar it passes over, not only the two it
+    connects; `pad_mm` (with `mm_per_unit`) adds a little air on top.
+    """
+    lo, hi = min(x1, x2), max(x1, x2)
+    inside = [t for p, t in zip(positions, tops) if lo - 0.1 <= p <= hi + 0.1]
+    floor = max(inside) if inside else max(tops)
+    return floor + (pad_mm / mm_per_unit if mm_per_unit else 0.0)
+
+
+def stack_rules(spans, floors, mm_per_unit, gap_mm=None, pitch_mm=None,
+                fontsize=8, overlap_pad=0.06):
+    """Place comparison rules in levels above their data (2026-10-13).
+
+    `spans` = [(x1, x2), ...] in data units, `floors` = the height each rule has
+    to clear (`group_clearance`), `mm_per_unit` = panel height / ylim top.  Rules
+    whose x ranges overlap are lifted one star block at a time, so a stacked rule
+    never touches the label below it (the star ends up centred between its own
+    rule and the next one up).  Returns `(ys, top_mm)`: the rule heights in the
+    input order plus how far the annotation block reaches above the highest
+    floor - grow the axis with
+
+        ys, top_mm = ft.stack_rules(spans, floors, mm_per_unit)
+        ax.set_ylim(0, max(floors) + top_mm / mm_per_unit)
+
+    then draw each rule with `ft.sig_compare(ax, x1, x2, ys[i], label)`.
+    """
+    gap = fp.SIG["star_gap_mm"] if gap_mm is None else gap_mm
+    pitch = (star_headroom_mm(fontsize, gap) + fp.SIG["star_pad_mm"]
+             if pitch_mm is None else pitch_mm)
+    order = sorted(range(len(spans)),
+                   key=lambda i: (abs(spans[i][1] - spans[i][0]),
+                                  min(spans[i])))
+    ys = [0.0] * len(spans)
+    placed = []
+    for i in order:
+        lo, hi = sorted(spans[i])
+        y = floors[i] + gap / mm_per_unit
+        for plo, phi, py in placed:
+            if lo < phi + overlap_pad and plo < hi + overlap_pad:
+                y = max(y, py + pitch / mm_per_unit)
+        placed.append((lo, hi, y))
+        ys[i] = y
+    top_mm = (max(ys) - max(floors)) * mm_per_unit + star_headroom_mm(fontsize, gap) \
+        if ys else 0.0
+    return ys, top_mm
 
 
 def sig_line(ax, x, y, label, width=None, gap_mm=None, fontsize=8, lw=None, **kw):

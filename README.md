@@ -4,7 +4,7 @@
 换图型（柱状 / 箱线 / 散点 / 热图 / 富集点图 / 森林图 / 生存曲线 / 相关矩阵 / 堆叠组成）时风格不漂移；
 每张图导出前自动跑校验器，不通过就直接报错。
 
-> 成品预览：`skills/figgen/assets/previews/`（17 张单图 + 1 张总览，仅作文件引用，不在本页内嵌图片）。
+> 成品预览：`skills/figgen/assets/previews/`（19 张单图 + 1 张总览，仅作文件引用，不在本页内嵌图片）。
 
 ## 安装
 
@@ -46,8 +46,8 @@ FigGen/
     │   ├── figgen_palette.py          ← 唯一真源：颜色 + 几何常量
     │   ├── figgen_template.py         ← 绘图辅助函数（含校验自检）
     │   ├── figgen_style.mplstyle      ← 0.5 pt 描边 / 8–10 pt 字号的 rcParams
-    │   ├── examples/                  ← 17 个可运行模板 + make_previews.py
-    │   └── previews/                  ← 17 张单图预览 + 总览
+    │   ├── examples/                  ← 19 个可运行模板 + make_previews.py
+    │   └── previews/                  ← 19 张单图预览 + 总览
     └── scripts/svg_style.py           ← SVG 校验/修复器（描边、字号、画布、字体、位图）
 ```
 
@@ -70,7 +70,7 @@ FigGen/
 
 完整规则见 [`skills/figgen/references/svg_spec.md`](skills/figgen/references/svg_spec.md)。
 
-## 17 个模板
+## 19 个模板
 
 | 模板 | 画布 | 内容 |
 |---|---|---|
@@ -91,6 +91,8 @@ FigGen/
 | `ex15_direction_counts.py` | 87 × 60 | 堆叠方向计数条 + 条形外侧的 `A/B/n.s.` 紧凑标签 |
 | `ex16_bar_grid.py` | 238 × 227 | 条形小多图网格（柱厚恒定 4.5 mm、列数自动选择） |
 | `ex17_box_grid.py` | 110 × 123 | 箱线小多图网格（箱宽 = 柱宽 4.5 mm） |
+| `ex18_caption_and_key.py` | 94 × 58 | 自解释图：色键放数据空角 + 底部图注 |
+| `ex19_grouped_bar_rules.py` | 66 × 65 | 分组柱 + 组内两两比较（净空含抖动散点、星号按墨迹贴线） |
 
 运行任意模板（需 matplotlib）：
 

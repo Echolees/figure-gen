@@ -239,7 +239,10 @@ matplotlib 写法：`fig = ft.new_figure(65, 65)`（`assets/figgen_template.py`�
 （两端各 1.5 mm 留白 − 各半格 0.75 mm），即 4 个类别 **25.5 mm**、5 个类别 **31.5 mm**。
 用 `figgen_template.bar_geometry(n_categories, n_series)` 取
 `(panel_width_mm, bar_width_data, offset_data, xlim)`，直接把返回的 `xlim` 设给坐标轴
-（1 数据单位 = 1 槽）；横条图用 `hbar_geometry()` 返回的 `ylim`。
+（1 数据单位 = 1 槽）；横条图用 `hbar_geometry()` 返回的 `ylim`。**分组柱**（2026-10-13 修正）：
+返回的面板宽度已包含每组**最外侧那根柱**——此前 n_series ≥ 2 时只按一根柱算宽度，面板偏窄约
+16 mm，最外侧的柱子会画到坐标轴以外；组内第 i 根柱的中心 =
+`类别 + (i − (n_series − 1) / 2) × 2 × offset`（两条柱即 `x ∓ offset`）。
 
 **柱上必须叠加实际数据散点**：凡是"柱子 = 若干次重复的均值"的图，都要把每次观测以抖动散点画在柱子上
 （**淡色填充 + 中间调 0.5 pt 描边**、`s = 16 pt²`、`alpha ≈ 0.85`、抖动幅度 ≈ 0.11 槽宽），保证读者能看出离散度；
@@ -414,6 +417,24 @@ python svg_style.py check volcano.svg --stroke 0.25,0.5 --allow-opacity
 10. 标签完整：行/类目标签按词换行、不截断（除非行数用尽），换行后的**每一行**都在标签栏内。
 11. **自解释**：每张图都能单独读懂——色键（`legend_rows` / `legend_strip`）与图注（`caption()`）
     齐全；**同一系列**的多面板图只放**一份相同的图注**，不逐面板重复。
+12. **图注宽度**：`ft.caption()` 画完后会**实测文字宽度**，超过画布可用宽度（`画布宽 − left − 0.5 mm`）
+    就直接 `ValueError`。matplotlib **不裁剪** `fig.text`：超出的字会静默跑到画布外，导出的 SVG
+    要等打开时才会发现图注被截断，所以宁可在出图时当场报错——把长句用 `\n` 拆成多行，
+    每行 ≤ 画布宽 − 4 mm（8 pt 正文约 1.3 mm/字符）。
+13. **显著性标注（横线 + 星号，2026-10-13 定稿）**：
+    - 星号按**字形墨迹**定位（`ft.sig_star` / `sig_line` / `sig_compare` 内置）：Arial 8 pt 的 `*`
+      墨迹底边在基线上方 **1.20 mm**、墨迹高 **0.86 mm**；若按 matplotlib 的 `va="bottom"`
+      （含 descent 的行框）对齐，星号会浮在横线上方约 1.9 mm，还会顶到再上一条线。
+      `SIG["star_gap_mm"] = 0.25 mm` 现在指**横线到墨迹**的真实距离。
+    - 多条横线叠放用 `ft.stack_rules(spans, floors, mm_per_unit)`：重叠的线按"墨迹高 + 2 × 0.65 mm"
+      的层距上抬，星号正好落在两条线**中间**；返回的 `top_mm` 用来抬高纵轴
+      （`ax.set_ylim(0, max(floors) + top_mm / mm_per_unit)`），保证标注块不顶到面板上沿。
+    - 横线净空按**实际画出来的最高元素**算（`ft.group_clearance()`）：柱顶 / SD 须 /
+      **抖动散点顶边**（n 小时最高点常高于 mean + SD），而且是**横线跨越的每一根柱**都要清过——
+      只按被连接的两根柱算，线会从中间那根柱或它的散点中间穿过去。
+    - 星号字符用 Arial 的 `*`（U+002A）。**不要换 Symbol 字体**：Windows 的 `symbol.ttf` 没有
+      Unicode cmap（matplotlib 直接报 `Glyph 42 (*) missing from font(s) Symbol`，Illustrator 同理）；
+      想要"更大的星"就用 8 → 10 pt 的 Arial，并在图注里写明星号对应的检验与阈值。
 
 ---
 

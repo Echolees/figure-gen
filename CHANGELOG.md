@@ -1,5 +1,56 @@
 # Changelog
 
+## 2026-10-13（第二轮）— 显著性标注的墨迹定位、分组柱几何修正
+
+本轮修订来自一套小鼠 qPCR 图（8 基因 × 3 组织 × 3 月龄，逐基因 8 张 + 合版 1 张）的四轮评审，
+每条都对应一个真实踩过的坑。
+
+### 1. `bar_geometry()` 分组柱的面板宽度少算了（真 bug）
+
+`figgen_template.bar_geometry(n_categories, n_series)` 原先用**单根柱**的半宽做两端留白，
+n_series ≥ 2 时每边都少算 `(n_series − 1) / 2 × 柱距`：1 类别 × 2 系列应是 **12.7 mm**（与
+`box_geometry()` 的箱体常量一致），修正前只有 7.5 mm，1 类别 × 3 系列的面板更是少了约 16 mm，
+最外侧那组柱会画到坐标轴外。现在两端按"每组最外侧柱的边缘"算，两处几何完全一致；
+组内第 i 根柱的中心 = `类别 + (i − (n_series − 1) / 2) × 2 × offset`。单系列行为不变
+（5 类别仍是 31.5 mm），所以 ex4/ex11/ex12 的版面没有变化。
+
+### 2. 星号按**字形墨迹**定位，不再按字体行框
+
+- Arial 8 pt 的 `*` 墨迹底边在基线上方 **1.20 mm**、墨迹高 **0.86 mm**；matplotlib 的
+  `va="bottom"` 贴的是 descent 行框，于是"间距 0.5 mm"实际渲染成约 **1.9 mm**，星号浮在
+  横线上方；再叠上 3 mm 层距，它又几乎顶到上面那条横线（评审里连续两轮指出）。
+- 现在 `sig_star` / `sig_line` / `sig_compare` 用 `TextPath` 量出墨迹、按 `va="baseline"`
+  摆放：`SIG["star_gap_mm"] = 0.25 mm` 指的是**肉眼看到的**"横线 → 星号墨迹"距离。
+- 新增 `star_ink()` / `star_headroom_mm()`。导出图实测：星号墨迹距自己的横线 0.13–0.30 mm，
+  星号墨迹顶边距上面那条横线 0.85–1.0 mm（叠放后正好居中）。
+
+### 3. 横线净空与叠放：新增 `group_clearance()` / `stack_rules()`
+
+- 净空必须按**实际画出来的最高元素**算：柱顶 / SD 须 / **抖动散点的顶边**（n 小时最高点
+  常高于 mean + SD），而且**横线跨越的每一根柱**都要清过——只算被连接的那两根，
+  线会从中间那根柱或它的散点里穿过去（评审第三轮指出）。
+- `stack_rules(spans, floors, mm_per_unit)` 把互相重叠的横线按"墨迹高 + 2 × `SIG["star_pad_mm"]`"
+  的层距逐条上抬，星号正好落在两条线**中间**；返回的 `top_mm` 直接拿来抬高 `ylim`。
+- 新示例 **`ex19_grouped_bar_rules.py`**（65.7 × 65 mm）把这套流程固化成模板：
+  3 个龄期 × 3 根组织柱 + 组内两两比较。
+
+### 4. `caption()` 会实测宽度并当场报错
+
+matplotlib **不裁剪** `fig.text`：图注太长会静默画到画布外，导出的 SVG 在编辑器里看着正常，
+打开才会发现被截断（本轮踩了两次，`check_figures.py` 只看锚点所以抓不到）。现在 `caption()`
+画完立刻量渲染宽度，超出 `画布宽 − left − 0.5 mm` 就 `ValueError`，并提示用 `\n` 拆行。
+
+### 5. 文档与字体约定
+
+- `references/svg_spec.md` 交付清单新增第 12 条（图注宽度）与第 13 条（显著性标注：墨迹定位、
+  叠放层距、净空口径、字体），柱几何一节补上分组柱修正。
+- `SKILL.md` 规则 10 / 10d / 17 同步更新，模板表新增 ex19。
+- 星号只用 Arial 的 `*`（U+002A）：**不要换 Symbol 字体**——Windows 的 `symbol.ttf` 没有
+  Unicode cmap，matplotlib 会直接报 `Glyph 42 (*) missing from font(s) Symbol`，
+  Illustrator 这类 Unicode 引擎同样取不到字形；想要更大的星就用 8 → 10 pt 的 Arial。
+- 示例总数 18 → **19**：`assets/previews/` 与总览 `figgen_examples.png` 已按新模板重新生成，
+  19 张 SVG 全部通过 `check_figures.py`。
+
 ## 2026-10-13 — 一次真实论文图组（18 组 / 80 张图）打磨后的规范修订
 
 本轮修订来自对一套 RNA-seq 图组的逐张评审：先把 60 余张 ggplot 图按 FigGen 重绘，

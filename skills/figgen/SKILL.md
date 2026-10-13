@@ -50,11 +50,14 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
 10. **Bar geometry is a constant, never a per-figure choice** (values in `figgen_palette.BAR`):
     every vertical bar is **4.5 mm** wide, the spacer between neighbouring bars/groups is
     **1.5 mm**, and two bars inside one group are separated by **0.7 mm**. Horizontal ranked bars
-    use the **same 4.5 mm** thickness with a 1.5 mm spacer (6.0 mm row pitch). The bar panel is
-    The panel keeps **1.5 mm between the y axis and the first bar** and **1.5 mm between the last
-    bar and the axis end** (`BAR["pad_mm"]`), and is **36 mm tall** (`BAR["panel_height_mm"]`). Use
+    use the **same 4.5 mm** thickness with a 1.5 mm spacer (6.0 mm row pitch). The panel keeps
+    **1.5 mm between the y axis and the first bar** and **1.5 mm between the last bar and the axis
+    end** (`BAR["pad_mm"]`), and is **36 mm tall** (`BAR["panel_height_mm"]`). Use
     `figgen_template.bar_geometry()` / `hbar_geometry()`: the *panel width* follows from the
-    category count (5 categories -> 31.5 mm), the bar width never changes.
+    category count (5 categories -> 31.5 mm), the bar width never changes. For grouped bars the
+    returned width covers the **outermost bar of every group** - fixed 2026-10-13, a multi-series
+    panel used to be sized from a single bar (~16 mm too narrow) so the outer bars fell off the
+    axes; bar centres are `category + (i - (n_series - 1) / 2) * 2 * offset`.
 10b. **Bar charts are sized from the fixed bar geometry, not from the 65 x 65 default**: the
     **vertical (value) side is always 65 mm** (fit the vertical first) and the horizontal side is
     *as wide as the fixed bar width requires* - compress it when there is dead space (5 categories
@@ -75,10 +78,20 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     bars. Bars that are single measurements (library size, one value per sample) get no points.
 10d. **Significance marker = plain rule + label** (`figgen_template.sig_line` for one bar,
     `sig_compare` for a pair): a **0.5 pt horizontal rule with no end stubs** that spans exactly the
-    **two bars the p-value was computed between**, with the label centred right above it at the
-    fixed `SIG["star_gap_mm"] = 0.5 mm`. Nested comparisons stack at increasing heights. **Error
-    bars are drawn on top of the points** (points `zorder=3`, error bars `zorder=4`) so the points
-    never hide them.
+    **two bars the p-value was computed between**. The star is anchored on its **glyph ink**
+    (`ft.star_ink`), not on the font line box: matplotlib's "bottom" anchor sits on the descent line
+    while Arial's asterisk ink starts 1.20 mm above the baseline, so line-box anchoring leaves the
+    star ~1.9 mm off its rule and touching the rule stacked above it (measured 2026-10-13).
+    `SIG["star_gap_mm"] = 0.25 mm` is therefore the distance a reader actually sees. Stack several
+    rules with `ft.stack_rules(spans, floors, mm_per_unit)`: the pitch is the ink height plus
+    2 x `SIG["star_pad_mm"]`, so each star ends up centred between its own rule and the next one up,
+    and the returned `top_mm` says how far to grow the ylim. The height a rule has to clear comes
+    from `ft.group_clearance()`: bar top, SD whisker or the **topmost jittered marker** (with a
+    small n the highest point often beats mean + SD) of **every bar the rule passes over**, never
+    only of the two it connects. **Error bars are drawn on top of the points** (points `zorder=3`,
+    error bars `zorder=4`) so the points never hide them. The star glyph is Arial's `*` (U+002A) -
+    do not switch to the Symbol font: `symbol.ttf` has no Unicode cmap, so matplotlib (and
+    Illustrator) cannot select its asterisk at all.
 11. **Every delivered figure must pass the checker**: `scripts/svg_style.py check fig.svg`
     (add `--allow-opacity` for dense scatter) and print `result : OK`.
 
@@ -115,7 +128,9 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     carries the colour key it needs (`legend_rows` / `legend_strip`, or a project wrapper such as
     `direction_key()` / `group_key()`), placed in the empty corner the data leaves free; when the
     encoding is not obvious from the axes alone, a one-line caption at the foot of the canvas
-    (`figgen_template.caption()`, with `caption_band_mm()` reserved in the bottom margin first).
+    (`figgen_template.caption()`, with `caption_band_mm()` reserved in the bottom margin first;
+    `caption()` measures the rendered width and **raises** when a line does not fit - matplotlib
+    does not clip `fig.text`, so an over-long caption otherwise runs off the canvas silently).
     A reader must be able to interpret the file without the manuscript caption. Figures that
     belong to one series - the modules of a programme, the genes of a gene set, the panels of one
     canvas - repeat **one identical** caption block; never a different key or caption per panel.
@@ -150,6 +165,7 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
    | stacked direction counts, counts outside the bar | `assets/examples/ex15_direction_counts.py` |
    | small-multiple horizontal-bar grid (fixed bar thickness) | `assets/examples/ex16_bar_grid.py` |
    | small-multiple box grid (fixed box geometry) | `assets/examples/ex17_box_grid.py` |
+| grouped bars + within-group comparison rules | `assets/examples/ex19_grouped_bar_rules.py` |
 
    Shared helpers: `assets/figgen_template.py` (`new_figure`, `panel`, `finish`, `letter`,
    `dot_sizes`, `save`), palette and geometry constants: `assets/figgen_palette.py`,
@@ -170,7 +186,7 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
   the examples), not editing a single figure.
 - Same canvas sizes, same axis skeleton per chart type, same semantic colours across all figures
   of a batch.
-- After touching any constant or template, re-run all 17 examples and refresh
+- After touching any constant or template, re-run every example and refresh
   `assets/previews/figgen_examples.png`, so the documented look and the actual look never drift.
 
 ## Boundaries
