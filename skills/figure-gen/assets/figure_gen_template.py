@@ -1,12 +1,12 @@
-"""Shared helpers for FigGen figure scripts.
+"""Shared helpers for figure-gen figure scripts.
 
 Every figure script should start from these helpers so that sizing, axes
 furniture, line widths and the export/verify step are identical across batches:
 
     import os, sys
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-    import figgen_template as ft
-    import figgen_palette as fp
+    import figure_gen_template as ft
+    import figure_gen_palette as fp
 
     fig = ft.new_figure(85, 72)                       # final printed size, mm
     ax = ft.panel(fig, 85, 72, left=14, bottom=14, width=56, height=42)
@@ -27,16 +27,16 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-import figgen_palette as fp
+import figure_gen_palette as fp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-STYLE = os.path.join(HERE, "figgen_style.mplstyle")
+STYLE = os.path.join(HERE, "figure_gen_style.mplstyle")
 CHECKER = os.path.normpath(os.path.join(HERE, "..", "scripts", "svg_style.py"))
 
 plt.style.use(STYLE)          # importing the module already applies the house style
 
 # convenience re-exports: the low-level palette helpers stay usable from either
-# module, so a figure script only has to import figgen_template
+# module, so a figure script only has to import figure_gen_template
 apply_axes_style = fp.apply_axes_style
 bar_with_error = fp.bar_with_error
 p_annotation = fp.p_annotation
@@ -80,7 +80,7 @@ def letter(ax, char, dx=0.0, dy=1.03):
 
 
 def dot_sizes(counts, c_min, c_max):
-    """Map Count -> dot area using the FigGen DOT range."""
+    """Map Count -> dot area using the figure-gen DOT range."""
     import numpy as np
     counts = np.asarray(counts, dtype=float)
     span = max(c_max - c_min, 1)
@@ -611,5 +611,5 @@ def save(fig, stem, dpi=600, check=True, allow_opacity=False, quiet=False, strok
         if not quiet:
             print("\n".join(summary))
         if result.returncode != 0:
-            raise SystemExit("FigGen check failed for %s" % svg_path)
+            raise SystemExit("figure-gen check failed for %s" % svg_path)
     return svg_path, png_path

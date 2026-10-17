@@ -43,7 +43,7 @@ CHECKER = os.path.join(HERE, "svg_style.py")
 def _palette_hexes():
     sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "assets")))
     try:
-        import figgen_palette as fp
+        import figure_gen_palette as fp
     except Exception:                       # palette not importable -> fall back
         return {"#afdaf5", "#5b9bd5"}
     hexes = set()

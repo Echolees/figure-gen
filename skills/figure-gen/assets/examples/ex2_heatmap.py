@@ -21,8 +21,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
-import figgen_template as ft          # noqa: E402
-import figgen_palette as fp           # noqa: E402
+import figure_gen_template as ft          # noqa: E402
+import figure_gen_palette as fp           # noqa: E402
 import matplotlib.pyplot as plt       # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap   # noqa: E402
 
@@ -38,7 +38,7 @@ z = np.outer(rng.normal(0.9, 0.35, rows), block) + rng.normal(0, 0.45, (rows, co
 z = np.clip(z, HM["clip"][0], HM["clip"][1])
 genes = ["Gene%02d" % (i + 1) for i in range(rows)]
 labels = ["A_%d" % (i + 1) for i in range(4)] + ["B_%d" % (i + 1) for i in range(4)]
-cmap = LinearSegmentedColormap.from_list("figgen_div", HM["stops"])
+cmap = LinearSegmentedColormap.from_list("figure-gen_div", HM["stops"])
 
 # adaptive colour range (see references/svg_spec.md section 6.2)
 p98 = float(np.percentile(np.abs(z), 98))

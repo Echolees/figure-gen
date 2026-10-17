@@ -1,4 +1,4 @@
-"""FigGen palette - the single source of colour and geometry truth.
+"""figure-gen palette - the single source of colour and geometry truth.
 
 Every hex value was measured from the reference figures (see
 references/style_reference.md), not guessed. Figures produced in different

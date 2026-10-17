@@ -43,9 +43,9 @@ figure-gen/
     │   ├── svg_spec.md                ← 执行标准：画布/配色/几何/排版规则
     │   └── style_reference.md         ← 参考图测量记录与图型迁移规则
     ├── assets/
-    │   ├── figgen_palette.py          ← 唯一真源：颜色 + 几何常量
-    │   ├── figgen_template.py         ← 绘图辅助函数（含校验自检）
-    │   ├── figgen_style.mplstyle      ← 0.5 pt 描边 / 8–10 pt 字号的 rcParams
+    │   ├── figure_gen_palette.py          ← 唯一真源：颜色 + 几何常量
+    │   ├── figure_gen_template.py         ← 绘图辅助函数（含校验自检）
+    │   ├── figure_gen_style.mplstyle      ← 0.5 pt 描边 / 8–10 pt 字号的 rcParams
     │   ├── examples/                  ← 19 个可运行模板 + make_previews.py
     │   └── previews/                  ← 19 张单图预览 + 总览
     └── scripts/svg_style.py           ← SVG 校验/修复器（描边、字号、画布、字体、位图）

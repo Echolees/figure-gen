@@ -1,4 +1,4 @@
-# FigGen 示例（可直接运行）
+# figure-gen 示例（可直接运行）
 
 这 19 个脚本覆盖目前用到的全部图型，**每个脚本本身就是一份模板**：改数据、改轴标题即可，
 不要另起一套颜色和线宽。
@@ -42,12 +42,12 @@ python ex1_scatter_panels.py
 2. 只有位图、没有数据时：先用 `references/style_reference.md` 里的方法量出比例与字号，
    再按同样版式重建，并在交付说明里注明"数据来自像素测量"。
 3. 一批图共用同一套颜色语义（蓝 = 10D / 下调，黄 = 1M / 上调，灰 = 不显著），
-   跨图统一 import `figgen_palette`，不要在单个脚本里写死 hex。
+   跨图统一 import `figure_gen_palette`，不要在单个脚本里写死 hex。
 
 ## 改了常量之后
 
-`assets/figgen_palette.py` 里任何颜色/尺寸常量变动后，重跑全部示例并刷新
-`assets/previews/`（含总览 `figgen_examples.png`），保证模板与规范始终一致。
+`assets/figure_gen_palette.py` 里任何颜色/尺寸常量变动后，重跑全部示例并刷新
+`assets/previews/`（含总览 `figure_gen_examples.png`），保证模板与规范始终一致。
 
 刷新预览用：`python make_previews.py` —— 它按**统一的 3.6 px/mm**重采样所有示例，
 所以拼图里各图的字号、点径大小比例是真实的（各自缩放到等高会制造"字号不对"的错觉）。

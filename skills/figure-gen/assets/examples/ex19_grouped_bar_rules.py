@@ -26,8 +26,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
-import figgen_template as ft          # noqa: E402
-import figgen_palette as fp           # noqa: E402
+import figure_gen_template as ft          # noqa: E402
+import figure_gen_palette as fp           # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 LW, FS = fp.SVG["stroke_pt"], 8

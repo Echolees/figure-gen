@@ -70,7 +70,7 @@
 | 散点 / 相关矩阵 | 65 × 65 | 见 `assets/examples/ex9_correlation_matrix.py` |
 | 多面板组图 | 130 × 130（2–4 面板）、195 × 195（5–9 面板） | 见 `assets/examples/ex4_multipanel_qc.py` |
 
-matplotlib 写法：`fig = ft.new_figure(65, 65)`（`assets/figgen_template.py`），其中 `mm(v) = v/25.4`。
+matplotlib 写法：`fig = ft.new_figure(65, 65)`（`assets/figure_gen_template.py`），其中 `mm(v) = v/25.4`。
 版心用 `fig.add_axes([...])` 固定，**不要** `tight_layout()`（会改掉版心比例）。
 
 **整幅图的长宽比：默认接近正方形（宽 : 高 ≈ 1.0 : 1 ~ 1.2 : 1）——口径是"整幅成品图"，
@@ -188,7 +188,7 @@ matplotlib 写法：`fig = ft.new_figure(65, 65)`（`assets/figgen_template.py`�
 - **坐标上限要留标记半径的余量**：散点/点图的 x 或 y 上限在数据最大值之外再留 **≥12 %**，
   否则最外侧的点会被坐标轴裁掉（看上去像半圆）。改完务必放大检查最外圈的点是否完整。
 - **图注/图例要紧凑且对齐**：点图的颜色图例与尺寸图例合并为**两行**，整体**右对齐到绘图区右缘**
-  （不是画布居中、也不要散在两边）；直接用 `figgen_template.legend_strip()`，
+  （不是画布居中、也不要散在两边）；直接用 `figure_gen_template.legend_strip()`，
   参数 `right_mm` 传绘图区右缘坐标。
 - 一帧里若同时出现 4 个类别，用"浅蓝 / 浅黄 / 浅绿 / 浅紫"这套；不要退回 tab10。
 
@@ -222,7 +222,7 @@ matplotlib 写法：`fig = ft.new_figure(65, 65)`（`assets/figgen_template.py`�
 | 轴线、刻度线、柱/条描边、误差棒、图例框 | 0.5 pt | 统一 |
 | 刻度长度 | 2.8 pt（单面板）/ 4.2 pt（散点方框） | 方向朝外，只在下/左 |
 | 刻度标签间距 | 2 pt（`tick pad`） | — |
-**柱几何是固定常量（不随图改变，定义在 `figgen_palette.BAR`）**：
+**柱几何是固定常量（不随图改变，定义在 `figure_gen_palette.BAR`）**：
 
 | 元素 | 固定值 | 说明 |
 |---|---|---|
@@ -237,7 +237,7 @@ matplotlib 写法：`fig = ft.new_figure(65, 65)`（`assets/figgen_template.py`�
 一个类别槽宽 = 柱宽 + 间隔（单系列 **6.0 mm**，成对柱 11.2 mm）。**槽宽由柱几何决定，
 画布宽度随之推算**，而不是先定画布再挤柱宽：面板宽 = `类别数 × 6.0 mm + 1.5 mm`
 （两端各 1.5 mm 留白 − 各半格 0.75 mm），即 4 个类别 **25.5 mm**、5 个类别 **31.5 mm**。
-用 `figgen_template.bar_geometry(n_categories, n_series)` 取
+用 `figure_gen_template.bar_geometry(n_categories, n_series)` 取
 `(panel_width_mm, bar_width_data, offset_data, xlim)`，直接把返回的 `xlim` 设给坐标轴
 （1 数据单位 = 1 槽）；横条图用 `hbar_geometry()` 返回的 `ylim`。**分组柱**（2026-10-13 修正）：
 返回的面板宽度已包含每组**最外侧那根柱**——此前 n_series ≥ 2 时只按一根柱算宽度，面板偏窄约
@@ -275,7 +275,7 @@ matplotlib 写法：`fig = ft.new_figure(65, 65)`（`assets/figgen_template.py`�
 | 零线/参考线 | 0.5 pt，`dasharray 2.1 1.4` | 黑或 `#555555` |
 | 版心比例 | 见第 3 节表 | 与画布大小无关 |
 
-**箱线图的箱体几何 = 柱的同一组常量**（2026-10-13 定稿，定义在 `figgen_palette.BOX`）：
+**箱线图的箱体几何 = 柱的同一组常量**（2026-10-13 定稿，定义在 `figure_gen_palette.BOX`）：
 
 | 元素 | 固定值 | 说明 |
 |---|---|---|
@@ -285,7 +285,7 @@ matplotlib 写法：`fig = ft.new_figure(65, 65)`（`assets/figgen_template.py`�
 | 两端留白 | **1.5 mm** | 首箱到轴端 = 末箱到轴端 |
 
 一个类别槽宽 = 两箱 + 间隔 + 类别间距 = **11.2 mm**；单类别（两箱）面板 = **12.7 mm**，
-两类别 = 23.9 mm。用 `figgen_template.box_geometry(n_categories, n_series)` 取
+两类别 = 23.9 mm。用 `figure_gen_template.box_geometry(n_categories, n_series)` 取
 `(panel_width_mm, box_width, offset, xlim)`：把返回的 `xlim` 设给坐标轴、按 `box_width` 画箱、
 `±offset` 放两组。**画布宽度永远由箱体反推**——绝不为塞进画布把箱体改窄；小多图网格则让
 每个格子的高度跟着行数走（`hbar_grid`/`box_grid` 的自动列数选择保证整幅图仍在 1:2…2:1 内）。
@@ -315,7 +315,7 @@ matplotlib 写法：`fig = ft.new_figure(65, 65)`（`assets/figgen_template.py`�
 import matplotlib.pyplot as plt
 plt.style.use(".../mplstyle/morz_svg.mplstyle")     # 0.5 pt + 8/10 pt
 fig = ft.new_figure(65, 65)                         # 成品尺寸：65 × 65 优先
-ax  = ft.panel(fig, 65, 65, left=13, bottom=14, width=43, height=42)   # mm 版心（ft = assets/figgen_template.py）
+ax  = ft.panel(fig, 65, 65, left=13, bottom=14, width=43, height=42)   # mm 版心（ft = assets/figure_gen_template.py）
 ...                                                 # 所有 lw 保持 0.5
 fig.savefig("fig.svg")                              # svg.fonttype: none
 ```
@@ -449,7 +449,7 @@ python svg_style.py check volcano.svg --stroke 0.25,0.5 --allow-opacity
 
 ---
 
-## 11. 扩展图型约定（已用 FigGen 出图验证）
+## 11. 扩展图型约定（已用 figure-gen 出图验证）
 
 以下图型不在四个示例模板里，但已按同一套骨架/配色出过验收通过的图；新做同类图时照此执行。
 注意本节数值**全部是 0.5 pt / 8–10 pt 体系**，与旧版测量文档里的大数值无关。
@@ -507,6 +507,6 @@ python svg_style.py check volcano.svg --stroke 0.25,0.5 --allow-opacity
     **同一系列**的多面板图（一个 program 的模块网格、一个基因集的逐基因条图）只放**一份相同
     的图注**，不逐面板重复；逐基因的成系列单图则在每张图里放同一句话/同一个色键。
     图注统一放在画布最下沿（左 2 mm、底 1.4 mm，8 pt `#555555`），绘制前先把
-    `figgen_template.caption_band_mm(text)` 加进画布底部边距，这样图注永远不会压到色条刻度或
+    `figure_gen_template.caption_band_mm(text)` 加进画布底部边距，这样图注永远不会压到色条刻度或
     轴标题；色键（`legend_rows`）放在图注上方的空角或右对齐位置。交付时可用
     `scripts/check_figures.py` 的自解释规则表逐图核对（见 §9）。

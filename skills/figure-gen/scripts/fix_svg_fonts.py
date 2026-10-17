@@ -6,7 +6,7 @@ matplotlib writes the whole rcParams stack into every ``<text>`` element, e.g.
 
 Illustrator resolves each name in turn and pops an "unknown problem" dialog for
 the ones that are not installed.  Delivered figures therefore declare **Arial**
-only; the fallback chain stays in ``figgen_style.mplstyle`` where it belongs
+only; the fallback chain stays in ``figure_gen_style.mplstyle`` where it belongs
 (rendering), and Liberation Sans is metric-compatible with Arial anyway.
 
 Usage::

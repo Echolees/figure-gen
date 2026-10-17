@@ -13,8 +13,8 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 
 sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
-import figgen_template as ft          # noqa: E402
-import figgen_palette as fp           # noqa: E402
+import figure_gen_template as ft          # noqa: E402
+import figure_gen_palette as fp           # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 HM = fp.HEATMAP
@@ -32,7 +32,7 @@ r = np.corrcoef(base, rowvar=False)
 
 fig = ft.new_figure(65, 65)
 ax = ft.panel(fig, 65, 65, left=20, bottom=18, width=39, height=39)
-cmap = LinearSegmentedColormap.from_list("figgen_div", HM["stops"])
+cmap = LinearSegmentedColormap.from_list("figure-gen_div", HM["stops"])
 n = len(labels)
 xx, yy = np.meshgrid(np.arange(n + 1), np.arange(n + 1))
 im = ax.pcolormesh(xx, yy, r, cmap=cmap, vmin=-1, vmax=1,

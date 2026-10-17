@@ -90,7 +90,7 @@ def main():
             sheet.paste(scaled[name], (x, y + gap))
             x += scaled[name].width + gap
         y += height
-    out = os.path.join(PREV, "figgen_examples.png")
+    out = os.path.join(PREV, "figure_gen_examples.png")
     sheet.save(out, optimize=True)
     print("sheet", sheet.size, os.path.getsize(out))
 

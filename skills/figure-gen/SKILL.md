@@ -3,7 +3,7 @@ name: figure-gen
 description: Draw, regenerate or restyle data figures (bar, box, line, scatter, volcano, MA, PCA, heatmap, enrichment dot plot, multi-panel) as publication-ready SVG in a fixed house style - final printed size, 0.5 pt strokes, Arial 8/10 pt text, low-saturation pastel palette, near-square plot areas. Use whenever a figure, chart, plot, panel, figure batch or figure re-render is requested, including when only an existing raster figure exists.
 ---
 
-# FigGen
+# figure-gen
 
 One style contract for every figure. Different batches stay visually identical only if every
 figure imports the same palette module, uses the same axis furniture and passes the same
@@ -20,7 +20,7 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
    10: axis titles, units, key statistics). Maths sub/superscripts are 0.7x base.
    Nothing bold; `p`, `n`, `r` italic. **No panel letters (a, b, c) anywhere** - panels are
    identified by their axis titles and position.
-4. **Colour comes from `assets/figgen_palette.py`** - no ad-hoc hex in a figure script.
+4. **Colour comes from `assets/figure_gen_palette.py`** - no ad-hoc hex in a figure script.
    Semantic mapping is fixed across a project: blue = first group / down, yellow = second group /
    up, green/purple = extra groups, grey = non-significant. No transparency except rule 6.
 5. **Three axis skeletons only**: L-frame (bars/box/line), full box (scatter/correlation),
@@ -47,13 +47,13 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
 9. **Enrichment dot plots**: square panels, long category labels in the left gutter (truncated to
    <=30 characters), dot area 12-50 pt^2 mapped from Count, a 3-step size legend, and >=12%
    head-room on the x axis so the outermost dot is never clipped.
-10. **Bar geometry is a constant, never a per-figure choice** (values in `figgen_palette.BAR`):
+10. **Bar geometry is a constant, never a per-figure choice** (values in `figure_gen_palette.BAR`):
     every vertical bar is **4.5 mm** wide, the spacer between neighbouring bars/groups is
     **1.5 mm**, and two bars inside one group are separated by **0.7 mm**. Horizontal ranked bars
     use the **same 4.5 mm** thickness with a 1.5 mm spacer (6.0 mm row pitch). The panel keeps
     **1.5 mm between the y axis and the first bar** and **1.5 mm between the last bar and the axis
     end** (`BAR["pad_mm"]`), and is **36 mm tall** (`BAR["panel_height_mm"]`). Use
-    `figgen_template.bar_geometry()` / `hbar_geometry()`: the *panel width* follows from the
+    `figure_gen_template.bar_geometry()` / `hbar_geometry()`: the *panel width* follows from the
     category count (5 categories -> 31.5 mm), the bar width never changes. For grouped bars the
     returned width covers the **outermost bar of every group** - fixed 2026-10-13, a multi-series
     panel used to be sized from a single bar (~16 mm too narrow) so the outer bars fell off the
@@ -65,9 +65,9 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     -> 30 mm panel + 13 mm of axis labels = 43 mm canvas), widen it when there are more categories
     (10 -> 60 mm panel -> 73 mm canvas). Never shrink the bars to make a figure fit, never leave
     dead space beside the bars.
-10e. **Boxes use exactly the bar constants** (`figgen_palette.BOX`): box width 4.5 mm, 0.7 mm
+10e. **Boxes use exactly the bar constants** (`figure_gen_palette.BOX`): box width 4.5 mm, 0.7 mm
     between the boxes inside one category, 1.5 mm between categories, 1.5 mm to each axis end.
-    Size the panel from `figgen_template.box_geometry(n_categories)` and let the **canvas width
+    Size the panel from `figure_gen_template.box_geometry(n_categories)` and let the **canvas width
     follow the boxes** (one category with two boxes = 12.7 mm of panel); never shrink a box to
     make a figure fit. A small-multiple grid gives every cell the height its row count needs.
 10f. **Panel grids**: bars/boxes keep their fixed geometry, so a grid cell's height follows the
@@ -84,7 +84,7 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     three replicates a small-sigma normal leaves two thirds of the points in the middle tenth -
     "everything huddled in the centre").  Bars that are single measurements (library size, one
     value per sample) get no points.
-10d. **Significance marker = plain rule + label** (`figgen_template.sig_line` for one bar,
+10d. **Significance marker = plain rule + label** (`figure_gen_template.sig_line` for one bar,
     `sig_compare` for a pair): a **0.5 pt horizontal rule with no end stubs** that spans exactly the
     **two bars the p-value was computed between**. The star is anchored on its **glyph ink**
     (`ft.star_ink`), not on the font line box: matplotlib's "bottom" anchor sits on the descent line
@@ -124,7 +124,7 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     only shortened when the line budget is exhausted; every wrapped line - including the last -
     must fit inside the label gutter, and the gutter is sized from the **widest line**, not from
     the whole label. Never truncate while lines are still available, and never let a long label
-    widen or overflow the canvas (`figgen_template.wrap_label` / `label_mm`).
+    widen or overflow the canvas (`figure_gen_template.wrap_label` / `label_mm`).
 
 15. **Heat maps (final style, 2026-10-13)**: sample labels rotated 90 deg **below** the matrix;
     **no group strip and no group names**; the colour bar sits right under the labels, exactly as
@@ -143,7 +143,7 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     carries the colour key it needs (`legend_rows` / `legend_strip`, or a project wrapper such as
     `direction_key()` / `group_key()`), placed in the empty corner the data leaves free; when the
     encoding is not obvious from the axes alone, a one-line caption at the foot of the canvas
-    (`figgen_template.caption()`, with `caption_band_mm()` reserved in the bottom margin first;
+    (`figure_gen_template.caption()`, with `caption_band_mm()` reserved in the bottom margin first;
     `caption()` measures the rendered width and **raises** when a line does not fit - matplotlib
     does not clip `fig.text`, so an over-long caption otherwise runs off the canvas silently).
     A reader must be able to interpret the file without the manuscript caption. Figures that
@@ -182,9 +182,9 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
    | small-multiple box grid (fixed box geometry) | `assets/examples/ex17_box_grid.py` |
 | grouped bars + within-group comparison rules | `assets/examples/ex19_grouped_bar_rules.py` |
 
-   Shared helpers: `assets/figgen_template.py` (`new_figure`, `panel`, `finish`, `letter`,
-   `dot_sizes`, `save`), palette and geometry constants: `assets/figgen_palette.py`,
-   rcParams: `assets/figgen_style.mplstyle`.
+   Shared helpers: `assets/figure_gen_template.py` (`new_figure`, `panel`, `finish`, `letter`,
+   `dot_sizes`, `save`), palette and geometry constants: `assets/figure_gen_palette.py`,
+   rcParams: `assets/figure_gen_style.mplstyle`.
 4. Save through `ft.save(fig, stem)` - it writes `<stem>.svg` (master) + `<stem>.png` (600 dpi
    preview) and runs the checker itself, raising if the result is not OK. Pass
    `allow_opacity=True` for dense scatter and `stroke="0.25,0.5"` (with `check=False`) for
@@ -197,12 +197,12 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
 
 ## Batch consistency
 
-- One palette module per project; a new colour means editing `figgen_palette.py` (and re-running
+- One palette module per project; a new colour means editing `figure_gen_palette.py` (and re-running
   the examples), not editing a single figure.
 - Same canvas sizes, same axis skeleton per chart type, same semantic colours across all figures
   of a batch.
 - After touching any constant or template, re-run every example and refresh
-  `assets/previews/figgen_examples.png`, so the documented look and the actual look never drift.
+  `assets/previews/figure_gen_examples.png`, so the documented look and the actual look never drift.
 
 ## Boundaries
 
