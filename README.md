@@ -28,7 +28,7 @@ git clone https://github.com/Echolees/Figure-Gen.git "$env:USERPROFILE\.codex\sk
 
 ### 方式 3 · 下载 zip
 
-下载仓库 → 把 `skills/figure-gen` 整个文件夹复制到 `~/.codex/skills/` 下，重命名为 `figgen`。
+下载仓库 → 把 `skills/figure-gen` 整个文件夹复制到 `~/.codex/skills/` 下，重命名为 `figure-gen`。
 
 ## 目录结构
 
