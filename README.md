@@ -1,10 +1,10 @@
-# FigGen
+# Figure-Gen
 
 一套"固定风格"的科研配图 Codex 技能。所有图共用同一套几何、配色、字号与导出规范，
 换图型（柱状 / 箱线 / 散点 / 热图 / 富集点图 / 森林图 / 生存曲线 / 相关矩阵 / 堆叠组成）时风格不漂移；
 每张图导出前自动跑校验器，不通过就直接报错。
 
-> 成品预览：`skills/figgen/assets/previews/`（19 张单图 + 1 张总览，仅作文件引用，不在本页内嵌图片）。
+> 成品预览：`skills/figure-gen/assets/previews/`（19 张单图 + 1 张总览，仅作文件引用，不在本页内嵌图片）。
 
 ## 安装
 
@@ -12,31 +12,31 @@
 
 ```
 $skill-installer   →  install from another repo
-repo: Echolees/FigGen
-path: skills/figgen
+repo: Echolees/Figure-Gen
+path: skills/figure-gen
 ```
 
-安装后会落在 `$CODEX_HOME/skills/figgen`（默认 `~/.codex/skills/figgen`），**下一轮对话生效**。
+安装后会落在 `$CODEX_HOME/skills/figure-gen`（默认 `~/.codex/skills/figure-gen`），**下一轮对话生效**。
 
 ### 方式 2 · 直接 clone 到技能目录
 
 ```powershell
-git clone https://github.com/Echolees/FigGen.git "$env:USERPROFILE\.codex\skills\figgen"
+git clone https://github.com/Echolees/Figure-Gen.git "$env:USERPROFILE\.codex\skills\figure-gen"
 ```
 
-注意：**目标目录名必须是 `figgen`**（技能名要求全小写；仓库名 `FigGen` 只是显示名）。
+注意：**目标目录名必须是 `figure-gen`**（技能名要求全小写；仓库名 `Figure-Gen` 只是显示名）。
 
 ### 方式 3 · 下载 zip
 
-下载仓库 → 把 `skills/figgen` 整个文件夹复制到 `~/.codex/skills/` 下，重命名为 `figgen`。
+下载仓库 → 把 `skills/figure-gen` 整个文件夹复制到 `~/.codex/skills/` 下，重命名为 `figgen`。
 
 ## 目录结构
 
 ```
-FigGen/
+Figure-Gen/
 ├── README.md
 ├── LICENSE
-└── skills/figgen/                     ← 技能本体（复制这一层即可安装）
+└── skills/figure-gen/                     ← 技能本体（复制这一层即可安装）
     ├── SKILL.md                       ← 规则正文（模型读这个）
     ├── agents/openai.yaml             ← UI 元数据（自动调用已开启）
     ├── references/
@@ -68,7 +68,7 @@ FigGen/
 | 轴骨架 | 三选一：L 形（柱/箱/线）、方框（散点/相关）、无框+灰基线（排行横条） |
 | 导出 | **SVG**（成品尺寸 1:1），另出 600 dpi PNG 预览；禁止内嵌位图 |
 
-完整规则见 [`skills/figgen/references/svg_spec.md`](skills/figgen/references/svg_spec.md)。
+完整规则见 [`skills/figure-gen/references/svg_spec.md`](skills/figure-gen/references/svg_spec.md)。
 
 ## 19 个模板
 
@@ -97,16 +97,16 @@ FigGen/
 运行任意模板（需 matplotlib）：
 
 ```powershell
-cd skills/figgen/assets/examples
+cd skills/figure-gen/assets/examples
 python ex11_bar_vs_control.py     # 输出 <name>.svg + <name>.png，并自动跑校验器
 ```
 
 ## 校验器
 
 ```powershell
-python skills/figgen/scripts/svg_style.py check figure.svg            # 体检
-python skills/figgen/scripts/svg_style.py fix   figure.svg --out fixed.svg
-python skills/figgen/scripts/svg_style.py check figure.svg --allow-opacity   # 密集散点
+python skills/figure-gen/scripts/svg_style.py check figure.svg            # 体检
+python skills/figure-gen/scripts/svg_style.py fix   figure.svg --out fixed.svg
+python skills/figure-gen/scripts/svg_style.py check figure.svg --allow-opacity   # 密集散点
 ```
 
 它会解析 SVG（含 CSS 规则与 `font:` 简写），按 `viewBox ÷ width` 把用户单位换算成 pt，

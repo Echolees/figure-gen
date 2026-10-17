@@ -1,5 +1,5 @@
 ---
-name: figgen
+name: figure-gen
 description: Draw, regenerate or restyle data figures (bar, box, line, scatter, volcano, MA, PCA, heatmap, enrichment dot plot, multi-panel) as publication-ready SVG in a fixed house style - final printed size, 0.5 pt strokes, Arial 8/10 pt text, low-saturation pastel palette, near-square plot areas. Use whenever a figure, chart, plot, panel, figure batch or figure re-render is requested, including when only an existing raster figure exists.
 ---
 
