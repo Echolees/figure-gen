@@ -1,4 +1,0 @@
-interface:
-  display_name: "Figure-Gen"
-  short_description: "Final-size SVG figures with a fixed house style"
-  default_prompt: "Draw this data as a figure in the Figure-Gen house style and verify it with the SVG checker."
