@@ -91,7 +91,7 @@
 
 ### 1. `bar_geometry()` 分组柱的面板宽度少算了（真 bug）
 
-`figgen_template.bar_geometry(n_categories, n_series)` 原先用**单根柱**的半宽做两端留白，
+`figure_gen_template.bar_geometry(n_categories, n_series)` 原先用**单根柱**的半宽做两端留白，
 n_series ≥ 2 时每边都少算 `(n_series − 1) / 2 × 柱距`：1 类别 × 2 系列应是 **12.7 mm**（与
 `box_geometry()` 的箱体常量一致），修正前只有 7.5 mm，1 类别 × 3 系列的面板更是少了约 16 mm，
 最外侧那组柱会画到坐标轴外。现在两端按"每组最外侧柱的边缘"算，两处几何完全一致；
@@ -132,20 +132,20 @@ matplotlib **不裁剪** `fig.text`：图注太长会静默画到画布外，导
 - 星号只用 Arial 的 `*`（U+002A）：**不要换 Symbol 字体**——Windows 的 `symbol.ttf` 没有
   Unicode cmap，matplotlib 会直接报 `Glyph 42 (*) missing from font(s) Symbol`，
   Illustrator 这类 Unicode 引擎同样取不到字形；想要更大的星就用 8 → 10 pt 的 Arial。
-- 示例总数 18 → **19**：`assets/previews/` 与总览 `figgen_examples.png` 已按新模板重新生成，
+- 示例总数 18 → **19**：`assets/previews/` 与总览 `figure_gen_examples.png` 已按新模板重新生成，
   19 张 SVG 全部通过 `check_figures.py`。
 
 ## 2026-10-13 — 一次真实论文图组（18 组 / 80 张图）打磨后的规范修订
 
-本轮修订来自对一套 RNA-seq 图组的逐张评审：先把 60 余张 ggplot 图按 FigGen 重绘，
+本轮修订来自对一套 RNA-seq 图组的逐张评审：先把 60 余张 ggplot 图按 figure-gen 重绘，
 再根据评审意见迭代了约 15 轮。下面每条都对应一个**真实踩过的坑**，并已写进
 `SKILL.md` / `references/svg_spec.md` / 调色板与模板。
 
 ### 1. 几何：一切尺寸由内容反推，绝不压缩图元
 
-- **箱线图的箱体 = 柱的常量**（`figgen_palette.BOX`）：箱宽 4.5 mm、同类内两箱 0.7 mm、
+- **箱线图的箱体 = 柱的常量**（`figure_gen_palette.BOX`）：箱宽 4.5 mm、同类内两箱 0.7 mm、
   类别间距 1.5 mm、两端留白 1.5 mm。曾经试过"2 倍柱宽"，观感太胖被否掉；
-  现在箱与柱同宽，**画布宽度由箱体几何反推**（`figgen_template.box_geometry()`）——
+  现在箱与柱同宽，**画布宽度由箱体几何反推**（`figure_gen_template.box_geometry()`）——
   单类别两箱 = 12.7 mm 面板，两张图并排 = 23.9 mm。
 - **面板网格（基因级/模块级小多图）**：柱厚恒为 4.5 mm，**永远不缩放柱高去适应格子**；
   格子高度按行数算，整幅图高度随之增长。曾用"固定格子高度 + 缩放柱厚"，结果
@@ -156,7 +156,7 @@ matplotlib **不裁剪** `fig.text`：图注太长会静默画到画布外，导
 ### 2. 文字：不允许省略号，且不许越界
 
 - 行/类目标签按词换行（最多 2–3 行），**只要还有行数就不截断**；真的超限时末行按同样宽度
-  截断（`figgen_template.wrap_label()`）。
+  截断（`figure_gen_template.wrap_label()`）。
 - 换行**末行也必须落在标签栏宽度内**——曾经因为末行按 2 倍宽度拼接，一行 98 mm 的长标题
   把画布撑到 535 mm 宽。
 - 类别标签栏宽度由"最长的一行"决定（`label_mm()`），不是由整条标签决定。
@@ -164,7 +164,7 @@ matplotlib **不裁剪** `fig.text`：图注太长会静默画到画布外，导
 ### 3. 颜色：取色顺序、成对描边、语义固定
 
 - 分类色按固定顺序取自调色板：**blue → magenta → green → yellow → grey**
-  （`figgen_palette.CATEGORICAL_ORDER`）；fill / stroke 一律取 `SERIES` / `PASTELS` 的成对值，
+  （`figure_gen_palette.CATEGORICAL_ORDER`）；fill / stroke 一律取 `SERIES` / `PASTELS` 的成对值，
   图脚本里不出现手写 hex。第二组颜色可由项目切换（本轮项目从 yellow 切到 magenta，
   热图色带端点与样品分组色条同步切换）。
 - **每个色块都要有填充 + 同色系 0.5 pt 描边**：堆叠柱的每一段（含灰色"不显著"段）、柱、箱体、
@@ -200,7 +200,7 @@ matplotlib **不裁剪** `fig.text`：图注太长会静默画到画布外，导
   **非空**（必须有绘制元素且至少用到一种调色板颜色）、**内容不越界**（所有 path / rect / text
   必须在画布内），并支持描边例外清单。本轮它抓到了两类真实事故：坐标轴被标签栏挤出画布、
   色条被长列标签顶到画布外。
-- `figgen_template.save()` 增加 `stroke=` 透传与**改名再写**的保护：目标 PNG 被看图程序占用时
+- `figure_gen_template.save()` 增加 `stroke=` 透传与**改名再写**的保护：目标 PNG 被看图程序占用时
   Windows 会报 `OSError: [Errno 22]`，现在会先把旧文件改名、写完再删备份，出图中断不再发生。
 
 ### 8. 文档与模板同步
@@ -208,7 +208,7 @@ matplotlib **不裁剪** `fig.text`：图注太长会静默画到画布外，导
 - `SKILL.md` 的 Non-negotiables 增补上述规则；`references/svg_spec.md` 更新热图（§6.2）、
   箱体几何（§7）、检查器（§9）、交付清单（§10）与扩展图型（§11）。
 - 模板 `ex2_heatmap.py`（热图新样式）与 `ex5_boxplot_jitter.py`（箱体 = 柱常量）已同步，
-  17 个示例（原 13 + 新增 ex14–ex17）重新生成、预览图 `assets/previews/figgen_examples.png` 刷新。
+  17 个示例（原 13 + 新增 ex14–ex17）重新生成、预览图 `assets/previews/figure_gen_examples.png` 刷新。
 
 ### 9. 新增 4 个模板（2026-10-13）
 
@@ -220,7 +220,7 @@ matplotlib **不裁剪** `fig.text`：图注太长会静默画到画布外，导
 ### 10. 自解释图注（2026-10-13 追加）
 
 - **每张图都要能单独读懂**：单张图自带色键（`legend_rows` / `legend_strip`，或项目的
-  `direction_key()` / `group_key()` 包装）与一行底部图注（`figgen_template.caption()`）；
+  `direction_key()` / `group_key()` 包装）与一行底部图注（`figure_gen_template.caption()`）；
   评审时反馈"不是所有图都有图注，单张图看不懂"——只靠正文图注解释颜色的做法不再接受。
 - **同一系列共用一份图注**：多面板图（一个 program 的模块网格）只放**一份**共享色键；
   逐基因的成系列单图（15 张 `Sterol_pergene_*`、4 张 `PGRMC_pergene_*`）在每张图里放的是
