@@ -180,7 +180,9 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
    | stacked direction counts, counts outside the bar | `assets/examples/ex15_direction_counts.py` |
    | small-multiple horizontal-bar grid (fixed bar thickness) | `assets/examples/ex16_bar_grid.py` |
    | small-multiple box grid (fixed box geometry) | `assets/examples/ex17_box_grid.py` |
-| grouped bars + within-group comparison rules | `assets/examples/ex19_grouped_bar_rules.py` |
+   | self-explaining caption + colour key (counts inside/outside) | `assets/examples/ex18_caption_and_key.py` |
+   | grouped bars + within-group comparison rules | `assets/examples/ex19_grouped_bar_rules.py` |
+   | whole-cell pathway map (compartment trays + pathway cards) | `assets/examples/ex20_cell_pathway_map.py` |
 
    Shared helpers: `assets/figure_gen_template.py` (`new_figure`, `panel`, `finish`, `letter`,
    `dot_sizes`, `save`), palette and geometry constants: `assets/figure_gen_palette.py`,

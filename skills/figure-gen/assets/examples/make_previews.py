@@ -41,6 +41,7 @@ CANVAS_MM = {
     "ex17_box_grid": (110.1, 123.2),
     "ex18_caption_and_key": (68.2, 61.3),
     "ex19_grouped_bar_rules": (65.7, 65.0),
+    "ex20_cell_pathway_map": (178.4, 177.7),
 }
 
 ROWS = [["ex1_scatter_panels", "ex2_heatmap", "ex3_dotplot"],
@@ -50,7 +51,8 @@ ROWS = [["ex1_scatter_panels", "ex2_heatmap", "ex3_dotplot"],
         ["ex11_bar_vs_control", "ex12_bar_pairwise", "ex13_bar_ranked"],
         ["ex14_ranked_significance_outline", "ex15_direction_counts",
          "ex17_box_grid"],
-        ["ex16_bar_grid", "ex18_caption_and_key", "ex19_grouped_bar_rules"]]
+        ["ex16_bar_grid", "ex18_caption_and_key", "ex19_grouped_bar_rules"],
+        ["ex20_cell_pathway_map"]]
 
 
 def main():
