@@ -1,4 +1,4 @@
-"""ex14 - ranked bars whose OUTLINE encodes significance (NES-style, 2026-10-13).
+"""ex14 - ranked bars whose outline encodes significance (NES-style).
 
 Rules exercised:
 

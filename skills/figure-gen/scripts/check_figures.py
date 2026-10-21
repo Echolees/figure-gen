@@ -6,8 +6,8 @@ script adds the two failure modes that only show up across a batch:
 * **empty figure** - the SVG contains no drawing marks or no palette colour
   (a plot whose axes were pushed off the canvas renders as "labels only");
 * **content outside the canvas** - every path / rect / text element must sit
-  inside the viewport.  This caught a real bug where a label gutter was counted
-  twice and pushed the axes off the page (2026-10-13).
+  inside the viewport. This also catches a label gutter that is counted twice
+  and pushes the axes off the page.
 
 Usage
 -----

@@ -1,4 +1,4 @@
-"""ex9 - Spearman correlation matrix (85 x 80 mm).
+"""ex9 - Spearman correlation matrix (65 x 65 mm).
 
 Rules exercised: box frame, the same blue-white-yellow ramp used by the z-score
 heatmap (vmin/vmax = -1/+1), no separators between cells (same-colour outline),

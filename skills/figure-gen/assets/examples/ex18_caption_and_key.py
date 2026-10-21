@@ -1,4 +1,4 @@
-"""ex18 - one key and one caption make a single figure self-explanatory (2026-10-13).
+"""ex18 - one key and one caption make a single figure self-explanatory.
 
 Rules exercised:
 

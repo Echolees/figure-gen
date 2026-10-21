@@ -1,6 +1,6 @@
 """ex19 - grouped bars with within-group comparison rules (65.7 x 65 mm).
 
-Rules exercised (from a grouped-bar figure that took four review rounds):
+Rules exercised:
 
 * `bar_geometry(3, 3)` sizes the panel from the bar constants - three categories
   with three series bars each are 50.7 mm wide, and the returned xlim covers the

@@ -1,7 +1,6 @@
 """ex20 - whole-cell pathway map: one card per pathway inside its compartment.
 
-Rules exercised (full-cell overview type, first used for a jejunal epithelium
-10 day vs 1 month comparison, 2026-10-20):
+Rules exercised for the full-cell overview type:
 
 * the cell is drawn once - a rounded plasma membrane with a plain lumen strip
   above it (no brush-border tick marks) - and every compartment is a grey panel

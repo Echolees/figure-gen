@@ -1,4 +1,4 @@
-"""ex6 - time course with 95 % CI bands (85 x 72 mm).
+"""ex6 - time course with 95 % CI bands (65 x 65 mm).
 
 Rules exercised: L-frame, pre-mixed light fill for the band (no alpha needed),
 0.5 pt line, few-point marker size 16 pt^2, direct end-of-curve labels.

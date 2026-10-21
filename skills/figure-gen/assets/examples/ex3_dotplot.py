@@ -1,7 +1,7 @@
-"""ex3 - enrichment dot plot, three near-square panels + size legend (115 x 210 mm).
+"""ex3 - enrichment dot plot, three near-square panels + size legend (130 x 195 mm).
 
 Demonstrates: square plot areas, long category labels in the left gutter,
-dot area mapped from Count (8-34 pt^2), 3-step size legend, pastel up/down
+dot area mapped from Count (12-50 pt^2), 3-step size legend, pastel up/down
 colours, L-frame axes.
 """
 

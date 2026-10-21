@@ -1,4 +1,4 @@
-"""ex10 - cell-composition stacked bars (85 x 72 mm).
+"""ex10 - cell-composition stacked bars (34.5 x 65 mm).
 
 Rules exercised: L-frame, four pastel categories, 0.5 pt white separators between
 segments, direct percentage labels for the dominant class, compact right-aligned

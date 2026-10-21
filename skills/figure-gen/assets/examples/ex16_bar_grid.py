@@ -1,6 +1,6 @@
 """ex16 - small-multiple grid of horizontal bar panels (module x top genes).
 
-Rules exercised (2026-10-13):
+Rules exercised:
 
 * the bar thickness is the fixed 4.5 mm from `BAR` - **never scaled to fit a
   cell**: the cell height follows the row count and the whole canvas grows;

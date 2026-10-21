@@ -1,346 +1,96 @@
-# 图表风格规范（来自 `C:\Users\MorzL\Desktop\figure style` 四张参考图）
+# Reference measurements and provenance
 
-> 本文件是**参考图的逐像素测量记录**（说明"这些数值是怎么来的"）。
-> 出图一律以 `references/svg_spec.md` 为准；与测量值不同的地方是后续按可读性做的**有意调整**，
-> 例如：成对柱宽 0.34 → **0.40**、点图面积 8–34 → **12–50 pt²**、热图色带端点改用散点描边色。
+[`svg_spec.md`](svg_spec.md) is the normative output contract. This file
+records why the house constants look the way they do and how to recover a
+plot from a raster when source data are unavailable. If the two documents
+differ, `svg_spec.md` wins.
 
-> **出图请以 `SVG_SPEC.md` 为准**：线/描边统一 **0.5 pt**、字号只用 **8 / 10 pt**、画布按最终成品尺寸、
-> 交付 SVG 后不再缩放。本文件是参考图的逐像素测量记录，用于还原版式比例（版心、数据单位、配色、注释方式），
-> 其中的 px→pt 换算仅在需要从参考图反推几何量时使用。
+## Measurement basis
 
-> 本文件是对参考文件夹的逐像素测量结果汇总，也是以后生成图表时必须遵守的风格契约。
-> 所有数字都是从图里量出来的（不是估计值），测量脚本与原始 JSON 见 `measurements/`。
+The house style was derived from a small set of publication-style reference
+figures:
 
----
-
-## 0. 一句话概括
-
-**白底、无网格、Arial 无衬线、浅底 + 深边双色调、"黑色 L 形 / 方框"轴线、刻度朝外、数值和显著性直接标在图上、图例不用标题。**
-文字相对比例：单面板图 **≈3.3–3.7 pt 每英寸画布宽**；多面板组图 **≈0.9 pt 每英寸**（同一页里不要混用这两档）。
-
----
-
-## 1. 参考文件与各自角色
-
-| 文件 | 像素 | 物理尺寸（按 PNG 元数据 96 dpi） | 图表类型 | 在模板中的角色 |
-|---|---|---|---|---|
-| `41586_2026_11020_Fig1_HTML.webp` | 2168 × 1751 | 7.20 × 5.82 in（≈183 mm 双栏） | 12 面板组图 a–l（示意图/箱线/散点/柱状/折线/照片/生长曲线） | **多面板排版范本** |
-| `ͼƬ1.png`（即"图片1"） | 528 × 542 | 5.50 × 5.65 in | 3 组 × 2 系列柱状图 + 误差棒 + RR/p 注释 | **柱状类主图范本** |
-| `ͼƬ2.png`（即"图片2"） | 746 × 485 | 7.77 × 5.05 in | 12 项横向排行条形图 + 数值标签 + 轴下说明 | **排行/排名图范本** |
-| `ScreenShot_2026-09-28_103652_221.png` | 699 × 684 | 7.28 × 7.13 in | 散点图（方形绘图区、四边方框、零线虚线、图例框） | **散点/相关/聚类类范本** |
-
-> 磁盘上 `ͼƬ1.png / ͼƬ2.png` 是"图片1/2"的 GBK 乱码文件名，引用时直接用这两个名字即可。
-
----
-
-## 2. 画布与版心（先定尺寸，再谈其他）
-
-### 2.1 画布尺寸
-
-| 场景 | 画布（inch） | 导出 | 说明 |
-|---|---|---|---|
-| 单面板柱状/箱线/折线 | **5.5 × 5.65**（或等比 5.5 × 5.5） | 300 dpi PNG，或矢量 PDF | 对应"图片1" |
-| 横向排行条形 | **7.77 × 5.05** | 300 dpi | 对应"图片2"，扁宽 |
-| 散点/相关/PCA | **7.28 × 7.13**（绘图区近正方形） | 300 dpi | 对应截图 |
-| 多面板组图 | **宽 7.2 in（183 mm）**，高按行数 2.4–5.8 in | 300–600 dpi / PDF | 对应 Nature 版式 |
-
-### 2.2 绘图区（axes）占画布的比例 —— 直接照抄
-
-| 图 | left | bottom | width | height |
-|---|---|---|---|---|
-| 图片1（柱状） | 0.161 | 0.098 | 0.796 | 0.850 |
-| 图片2（横条） | 0.194 | 0.231 | 0.768 | 0.744 |
-| 截图（散点） | 0.179 | 0.164 | 0.744 | 0.760 |
-
-特征：**左留白 16–19%、下留白 10–23%**（横条图下留白最大，因为要放轴标题 + 两行说明），上/右留白都很小（3–8%）。
-
-### 2.3 px → pt 的换算
-
-参考 PNG 的元数据都是 **96 dpi**，因此 `pt = px × 72 / 96 = px × 0.75`。
-如果新图要放到论文里（例如单栏 89 mm / 3.5 in），**按比例缩放整张图**，不要单独改字号；缩放后有效字号 = 原字号 × 目标宽 / 原画布宽。
-
----
-
-## 3. 字体与字号
-
-### 3.1 字体家族：**Arial**（有实测证据）
-
-把参考图里的三个字符串（`Contact score`、`B102 Phe`、`Core`）与 11 种候选字体做字形掩膜 IoU 匹配（1.000 = 完全重合）：
-
-| 字体 | 平均 IoU |
+| Reference type | Structural observations |
 |---|---|
-| **Arial** | **0.819** |
-| Arial Bold | 0.665 |
-| Segoe UI | 0.578 |
-| DengXian（等线） | 0.557 |
-| Verdana | 0.529 |
-| Tahoma | 0.521 |
-| Calibri | 0.502 |
-| Trebuchet MS / Candara / Noto Sans SC | 0.38–0.44 |
+| Multi-panel research figure | Small Arial-like text, restrained colour, compact axis furniture, no decorative effects |
+| Paired bar chart | Pale fill with a darker matching edge, outward ticks, direct statistical annotation, no chart title |
+| Ranked horizontal bars | Grey baseline without a full frame, right-aligned category labels, values outside the bar |
+| Square scatter plot | Four-sided frame, near-square plotting area, direct labels, a legend in a free corner |
 
-→ 统一使用 `Arial`；退化顺序 `Arial → Helvetica → Liberation Sans → DejaVu Sans`。
-中文标签：中文用 `Microsoft YaHei`（或 `SimHei`），字号比西文 **+0～1 pt**，其余规则不变。
+The source images were enlarged raster renders, not final-size vector files.
+Their apparent stroke widths and font sizes are therefore not transferable
+directly to print output.
 
-### 3.2 字号（实测墨迹高度 → 字号）
+## Normalisation to final size
 
-| 图 | 元素 | 墨高 px | 字号 px@96 | **字号 pt** |
-|---|---|---|---|---|
-| 图片1 | y 轴刻度（"60"/"0"） | 19–20 | 27 | **20** |
-| 图片1 | x 分类标签（Core/Flip/Return） | 19–20 | 27 | **20** |
-| 图片1 | y 轴标题（"Events / 1,000 cholesterol-ns"） | 20–23 | 28–32 | **21–22** |
-| 图片1 | 注释（"RR 2.16" / "p < 1e-10"） | 19 | 27 | **20** |
-| 图片1 | 图例文字（Far / Near） | 20 | 27 | **20** |
-| 图片2 | y 刻度标签（"B102 Phe"） | 15 | 21 | **15.7（≈16）** |
-| 图片2 | x 轴标题（"Contact score"） | 16 | 22 | **16.7（≈17）** |
-| 图片2 | 轴下说明（两行） | 20（含上下伸部） | 21 | **16** |
-| 图片2 | 条形末端数值（"1.95 | 15 events"） | 15 | 21 | **15.7（≈16）** |
-| 截图 | 刻度标签（"−15"） | 23 | 32 | **24** |
-| 截图 | 轴标题（log₂(...)） | 23–24 | 32–33 | **24** |
-| 截图 | 图例文字 | 23 | 32 | **24** |
-| Nature 组图 | 面板字母 a–l（粗体） | 19 | 26 | **≈6.5（按 183 mm 宽折算）** |
-| Nature 组图 | 轴标签 / 刻度 | 19 | 26 | **≈6.3（≈6–7）** |
+Text was used as the scale reference. Assuming the reference tick labels
+correspond to 8 pt Arial type, the enlarged images imply approximately:
 
-### 3.3 跨画布迁移规则（最重要的一条）
-
-| 版式 | 文字相对比例（pt / 每英寸画布宽） | 等价说法 |
+| Measurement | Reference observation | Final house value |
 |---|---|---|
-| 单面板柱状/箱线（图片1） | **3.7** | 墨高 ≈ 画布高的 **3.6%** |
-| 散点/相关（截图） | **3.3** | 墨高 ≈ 画布高的 **3.4%** |
-| 横向排行（图片2） | **2.0–2.2** | 墨高 ≈ 画布高的 **3.2%** |
-| 多面板组图（Nature） | **0.9** | 墨高 ≈ 画布高的 **1.1%** |
+| Default stroke | 2-3 raster px in enlarged references | **0.5 pt** |
+| Tick labels | 15-24 raster px apparent height | **8 pt** |
+| Axis titles and key annotations | slightly larger than tick labels | **10 pt** |
+| Simple-axis tick length | about 9 raster px | **2.8 pt** |
+| Boxed-axis tick length | about 16-17 raster px | **4.2 pt** |
+| Error-bar cap width | about 10 raster px | **3.0 pt** |
+| Scatter marker diameter | about 12-13 raster px | **3.2 pt** |
+| Dense-scatter marker edge | visibly thinner than axes | **0.25 pt exception** |
 
-做法：先定画布宽度 W（inch），再取 `字号 = 比例 × W`。
-例：6 in 宽的单面板柱状图 → 主字号 ≈ 3.7 × 6 ≈ **22 pt**；7.2 in 宽的多面板 → ≈ 0.9 × 7.2 ≈ **6.5–7 pt**。
+To reconstruct a figure from a raster, first identify the plotting rectangle
+and axis ticks, then estimate the scale from text:
 
-### 3.4 字重与斜体
-
-- 正文（刻度、轴标题、注释、图例）：**Regular**，不用 bold。
-- 面板字母（a、b、c…）：原始模板用粗体小写；**本技能已禁用面板字母**，此条仅作历史记录。
-- 统计量字母 **`p` / `P` / `n` / `r` 用斜体**（`$p$ < 1e-10`），数字与运算符保持正体。
-- 上/下标一律真上下标（log₂、PC1、CO₂），不要用 `_2` 直写。
-
----
-
-## 4. 颜色系统（全部为实测 hex）
-
-### 4.1 主数据双色调（浅底 + 深边，柱/条/箱/面积都用这一套）
-
-| 系列 | 填充（fill） | 描边 / 误差棒（edge） | 备注 |
-|---|---|---|---|
-| 蓝（第一系列 / Far / 主条件） | `#DCE9F7` | `#2F70B7` | 原图实测 `#2467B1`（图片2）与 `#3C78BA`（图片1）两个深蓝，取中间值统一 |
-| 橙（第二系列 / Near / 对照） | `#FDEBD9` | `#CD832E` | 图片1 实测 |
-| 绿（第三系列，备用） | `#DCF0DC` | `#4F9B5F` | 由散点绿 `#A0FFA0` 派生，保持同一明度 |
-| 紫（第四系列，备用） | `#EFE2FB` | `#8B5FBF` | 由散点紫 `#DE8BF9` 派生 |
-| 灰（背景 / 不显著） | `#E8E8E8` | `#7F7F7F` | — |
-| 红（强调 / 突变体） | `#FBE0E2` | `#C0323F` | — |
-
-规律：**填充 = 描边色约 84–90% 白化**（两种图里的蓝填充 `#DCE9F7` 完全一致，是这套配色的锚点）。
-
-### 4.2 散点/分类语义色（截图实测）
-
-| 语义 | hex | 用途 |
-|---|---|---|
-| 灰 | `#D4D4D4` | 背景点 / 非显著 / 全部基因 |
-| 橙 | `#FFC080` | Mitochondrial（线粒体） |
-| 绿 | `#A0FFA0` | ER（内质网） |
-| 紫 | `#DE8BF9` | Sterol-related（固醇相关） |
-| 蓝 | `#8BCAF3` | 备用类别 |
-| 黄 | `#FFF9CC` | 备用类别 / 高亮底 |
-| 红 | `#E60012` | **单点高亮**（目标基因/突变体），菱形或大圆点 |
-
-### 4.3 文本灰阶
-
-| 角色 | hex | 出现位置 |
-|---|---|---|
-| 主文本（轴标题、刻度、注释） | `#000000` | 图片1、截图 |
-| 主文本（紧凑版） | `#202020` | 图片2 的刻度/轴标题 |
-| 次级说明（轴下 caption） | `#404040` | 图片2 |
-| 数值标签（条形末端） | `#555555` | 图片2 |
-| 基线（无框版式） | `#555555` | 图片2 底部轴线 |
-
-### 4.4 禁用
-
-- ❌ matplotlib 默认 `tab10`/`viridis` 大面积填充；❌ 纯饱和红蓝绿（`#FF0000`/`#0000FF`）作大块填充；
-- ❌ 深色/灰色画布背景，❌ 阴影、渐变背景、圆角框、3D 效果；
-- ❌ 粗细混排的多套颜色体系（一张图里只用上面 4.1 或 4.2 中的**一套**）。
-
----
-
-## 5. 轴线、刻度、网格
-
-### 5.1 三种骨架（按图型三选一，不要自创）
-
-| 骨架 | 外观 | 用在 | 实测 |
-|---|---|---|---|
-| **L 形** | 只有左 + 下轴线，纯黑 | 柱状图、箱线图、折线图 | 图片1：轴线 **3 px = 2.25 pt**，纯黑 `#000000` |
-| **方框** | 四边全有，纯黑 | 散点/相关/PCA/热图外框 | 截图：**2 px = 1.5 pt**，纯黑；绘图区正方形 520 × 520 px |
-| **无框 + 灰基线** | 只有底部一条灰线 | 横向排行条形图 | 图片2：基线 `#555555`，约 2–3 px |
-
-### 5.2 刻度
-
-- 方向 **朝外**，只出现在左轴和下轴（方框版式上/右不出刻度）。
-- 长度/粗细：柱状图 **9 px（6.75 pt）长 × 2–3 px 宽**；散点图 **16–17 px（≈12 pt）长 × 2 px 宽**。
-- 刻度标签与轴线间距：6–7 px（`pad ≈ 5–7 pt`）。
-- y 轴刻度数字右对齐（多位数左侧不跳）；x 轴分类标签居中于柱组中心。
-
-### 5.3 网格与参考线
-
-- **默认无网格**（四张参考图都没有网格线）。
-- 零线 / 参考线：**黑色虚线，2 pt**，实测图案 `8.5 px 实 + 5.5 px 空` → matplotlib `dashes=(4.2, 3.0)`（`scale_dashes: False`）。
-- 需要网格时（热图/等高线除外）：只允许极浅灰 `#E8E8E8`、0.8 pt、画在数据之下。
-
----
-
-## 6. 数据元素规格
-
-### 6.1 柱状图（图片1 版式）
-
-- 成对柱：**柱宽 0.34**（组距 = 1.0），组内两柱紧贴（间隙 0），组间空隙 ≈ 0.31；偏移 ±0.17。
-- 柱：`fill = 浅色`、`edge = 深色`、**描边 2 px（1.5 pt）**。
-- 误差棒：与柱描边同色，**线宽 ≈3 px（2 pt）、capsize ≈3.8 pt（帽宽 10 px）**，帽厚同线宽。
-- 误差棒含义（SD / SEM / 95% CI / 极差）必须写进图注。
-- 显著性可以用**星号**（`ns / * / ** / ***`，映射写进图注），也可以用数值（`RR 2.16` + 斜体 `p`）——
-  两者都是合法写法，按用户/期刊要求选，同一批图里保持一致。
-- 柱顶不写数值，**把关键统计量（RR、p）作为文本注释放在对应柱组上方**。
-
-### 6.2 横向排行条形（图片2 版式）
-
-- 条高 **0.70**（0.70 实 + 0.30 空，实测 20 px 条 / 28.5 px 节距），起点 x = 0，**不加左轴线**。
-- 条末端 0.05 数据单位处放数值标签（`1.95 | 15 events`），颜色 `#555555`，字号比轴标题小 1–1.5 pt。
-- 项目名右对齐排在轴外左侧，字号同数值标签。
-- 轴下方左对齐 1–3 行说明（颜色 `#404040`），例如定义、公式、阈值。
-- 轴标题（如 "Contact score"）居中，字号 +1 pt 于刻度。
-
-### 6.3 散点图（截图版式）
-
-- 标记：**直径 12–13 px（≈9.5 pt，`s ≈ 80–95 pt²`）**，实心、无描边（`edgecolors='none'`）。
-- 分组用 4.2 的语义色；高亮单点用红色菱形 `s ≈ 190`。
-- 文字直接标注 + 细引线（`lw 1.4 pt`）连到点；同一面板最多标 8–12 个，避免互相压盖。
-- 图例：白色底 + 黑框 + 圆点（**轴内右下**），字号 = 刻度字号。
-- 方向性说明用箭头注释（"Increased in larva" 水平箭头、纵轴文字 + 竖直箭头），线宽 1.8 pt。
-
-### 6.4 图例
-
-| 图型 | 图例样式 |
-|---|---|
-| 柱/条/箱 | 排布在**轴内右上角**，**无外框**，色块为带深色描边的方块（≈17 pt），文字在色块右侧 |
-| 散点 | **轴内右下角**，白色底 + 1.5 pt 黑框，圆形标记，`borderpad 0.55 / labelspacing 0.45` |
-| 折线 | 轴内空白角，无框，线段色块 + 文字 |
-
-图例**不加标题**；系列名尽量短（Far / Near / Ctrl / OE）。
-
----
-
-## 7. 文字与注释规范
-
-1. **不写图表标题**。单面板图直接用轴标题表意；多面板图旧版用 (a)(b)(c) 粗体小写字母，**本技能已禁用字母**，靠轴标题与位置区分。
-2. 显著性写法（二选一，同一批图保持一致）：
-   - **数值式**：`RR 2.16` + 换行 `$p$ < 1e-10`；比较用 `P < 0.0001`、`NS`（大写）；
-   - **星号式**：`ns / * / ** / ***`，8 pt 正体；固定画法是
-     **一条 0.5 pt 水平线（两端不要短竖线）+ 标签紧贴线上方**，
-     标签与线的距离固定为 `SIG["star_gap_mm"] = 0.5 mm`。
-     **横线永远画在"算这个 p 值的那两根柱"之间**（哪怕比较对象都是同一个对照组，
-     也是从对照柱拉到处理柱），星号居中在横线上；多层比较按等差高度堆叠。
-     映射（`* p<0.05, ** p<0.01, *** p<0.001`）写进图注。
-     另有硬性 z 序：**散点在下（zorder=3）、误差棒在上（zorder=4）**，误差棒不允许被散点遮住。
-3. 数字格式：RR / 分数保留 2 位小数；计数写整数；极小 p 用 `1e-10` 这种小写 e 的科学计数法；百分比带 `%` 且不写多余小数。
-4. 轴标题句式：
-   - 有单位：`<物理量> / <单位>`（如 `Events / 1,000 cholesterol-ns`）或 `物理量 (<单位>)`；
-   - 对数轴写成 `log₂(...)` / `log10(...)`（真下标）；
-   - 轴标题字号 = 刻度字号（或 +1～2 pt），**不加粗**。
-5. 轴下说明（caption）左对齐、与左轴线对齐，字号比刻度 −0～1 pt，颜色 `#404040`。
-6. 面板之间尽量共享轴标题（只在最左/最下写一次），重复的信息不要写两遍。
-7. 所有缩写首次出现要展开（图注里展开，不放图内）。
-
----
-
-## 8. 模板里没有的图型 → 迁移规则
-
-判断顺序：**① 选骨架 → ② 选配色 → ③ 定字号 → ④ 决定"直接标注 or 图例"**。
-
-| 新图型 | 骨架 | 配色 | 备注 |
-|---|---|---|---|
-| 箱线图 / 小提琴图 | L 形 | 4.1 双色调（箱体浅、描边深） | 中位线纯黑 1.4 pt，须叠加抖动散点（`s ≈ 6–10`） |
-| 折线 / 时间序列 | L 形 | 4.1 | 线宽 2.2 pt，标记 s ≈ 45–60，误差带用同色 15–20% 透明度 |
-| 生存曲线 | L 形 | 4.1 | 阶梯线 2.2 pt，删失点用竖线标记，风险人数表放轴下 |
-| 热图 / 相关矩阵 | 方框 | **单色渐变**（浅→深蓝 `#DCE9F7 → #2F70B7`） | 必须放 colorbar（细、无外框），单元格画白色 0.5–1 px 间隔线 |
-| 火山图 / MA 图 | 方框 | 灰 `#D4D4D4` 背景点 + 橙/绿 `#FFC080`/`#A0FFA0` 显著点 | 阈值虚线（黑、2 pt），标基因名 |
-| Forest plot | 无框 + 灰基线 | 4.1 | 点 + 水平 CI 线，右侧列数值，参考线用黑色虚线 |
-| 饼图 / 环形图 | 无框 | 4.1 或 4.2 | 扇区加白色 1.5 px 间隔；占比直接标在扇区外并引线 |
-| 饼图以外的堆叠柱 | L 形 | 4.1（同一色系深浅两档） | 内部段用白线 1 pt 分隔，总高度标数字 |
-| 网络图 / 通路图 | 无框 | 灰底 + 4.2 语义色 | 节点圆 + 白描边 1 pt，只标关键节点 |
-| 密度 / 分布图 | L 形 | 4.1 | 曲线 2.2 pt，填充 25% 透明度；不要直方图黑边 |
-| 3D / 山脊图 / 双 y 轴 | — | — | **不采用**：与模板风格冲突，改用 2D 拆面板 |
-
-通用硬规则：
-
-1. **一张图只用一套配色体系**（4.1 或 4.2），跨面板保持同一语义同一颜色。
-2. 能直接标注就不放图例；能共享轴标题就不重复。
-3. 多面板一律 1–3 列网格，列宽按内容重要性分配（Nature 范本：12 面板、3 列、每列宽度按需 1.0 / 1.2 / 1.4 倍）。
-4. 面板字母：原始模板统一 6.5–7 pt 粗体小写；**本技能不加面板字母**，改靠轴标题、配色语义与位置区分。
-5. 全图只允许一种字号梯度：刻度 = 注释 = 图例 ≤ 轴标题 ≤ 面板主题字。
-
----
-
-## 9. matplotlib 落地（本 kit 的用法）
-
-```
-figure_style_kit/
-├── STYLE_SPEC.md                  ← 本文件
-├── mplstyle/morz_figure.mplstyle  ← rcParams 样式（默认即"图片1"版式）
-├── mplstyle/morz_palette.py       ← 颜色/几何常量 + 便捷函数
-├── demo/demo_figures.py           ← 四种版式的可运行示例
-├── demo/demo_0*.png, demo_contact_sheet.png
-└── measurements/*.json            ← 全部逐像素测量原始数据
+```text
+scale k = measured 8 pt label height (px) / expected 8 pt cap height
+target pt = measured px * 0.75 / k
 ```
 
-最小用法：
+Use this only to recover proportions. Re-plot from numbers and state that the
+data were recovered by pixel measurement. Never trace a screenshot into a
+fake vector chart.
 
-```python
-import sys, matplotlib.pyplot as plt
-sys.path.insert(0, r"...\figure_style_kit\mplstyle")
-import morz_palette as mp
+## Colour provenance
 
-plt.style.use(r"...\figure_style_kit\mplstyle\morz_figure.mplstyle")
-fig = plt.figure(figsize=(5.5, 5.65))
-ax  = fig.add_axes([0.161, 0.098, 0.796, 0.850])       # 图片1 的版心
-mp.bar_with_error(ax, x - 0.17, far,  far_err,  "blue")
-mp.bar_with_error(ax, x + 0.17, near, near_err, "orange")
-mp.apply_axes_style(ax, frame="L")                      # L / box / none
-fig.savefig("out.png", dpi=300)
-```
+The core duo-tone palette combines a pale fill with a darker, related edge:
 
-保存规范：
+| Role | Fill | Edge |
+|---|---|---|
+| First series / blue | `#DCE9F7` | `#2F70B7` |
+| Second series / orange | `#FDEBD9` | `#CD832E` |
+| Extra series / green | `#DCF0DC` | `#4F9B5F` |
+| Extra series / purple | `#EFE2FB` | `#8B5FBF` |
+| Background / not significant | `#E8E8E8` | `#7F7F7F` |
+| Emphasis / mutant | `#FBE0E2` | `#C0323F` |
 
-- 位图：`dpi=300`（投屏预览可用 200）；矢量：`fig.savefig("out.pdf")`，**不要** `transparent=True`。
-- PDF 里字体要嵌入（`pdf.fonttype: 42` 建议显式写进脚本）。
-- 画布用 `fig.add_axes([...])` 精确定版心，不用 `tight_layout()`（会破坏上面测得的比例）。
+The blue fills were identical in the measured bar references and serve as the
+anchor for the palette. The two measured dark-blue edges were close but not
+identical; the house value `#2F70B7` is a deliberate common midpoint.
 
----
+Scatter plots use a separate low-saturation family:
 
-## 10. 交付前自查清单
+| Role | Fill | Edge |
+|---|---|---|
+| Down / first group | `#AFDAF5` | `#5B9BD5` |
+| Up / second group | `#FCF0C4` | `#EED243` |
+| Third group | `#CCF7CC` | `#7FC986` |
+| Fourth group | `#EBD2FB` | `#B98AE0` |
+| Background | `#D4D4D4` | no edge |
+| Highlight | `#FFB3B8` | `#C0323F` |
 
-1. 画布尺寸与版心比例是否照抄第 2 节表？
-2. 字体是否为 Arial（中文用 YaHei/SimHei），有没有误用 DejaVu/Calibri？
-3. 字号是否按 `比例 × 画布宽` 换算（单面板 3.3–3.7、横条 2.0–2.2、多面板 0.9）？
-4. 填充色是不是浅色 + 深色描边（`#DCE9F7 / #2F70B7` 一类的双色调）？有没有出现 tab10 原色？
-5. 骨架是否三选一（L / 方框 / 无框 + 灰基线），有没有多余边框或网格？
-6. 刻度是否朝外、只在下/左（或方框版式的下/左）？
-7. 误差棒是否与柱描边同色、线宽 2 pt、帽宽 ≈10 px，并在图注说明含义？
-8. 有没有图表标题（应删除）、有没有用 `p` 斜体、数字格式是否统一？
-9. 图例位置是否在轴内空白角、柱状图无框 / 散点有框？
-10. 是否已确认全图**没有任何面板字母**（a、b、c 一律不要）？
+The heatmap ramp is deliberately built from the scatter edge colours:
+`#5B9BD5` -> white -> `#EED243`. This keeps heatmaps and scatter markers in
+the same colour family without returning to saturated defaults.
 
----
+## Reference-derived rules that remain useful
 
-## 11. 测量方法与可复现性
+- Arial-compatible sans-serif text; no bold text.
+- No chart title, panel letters, grid, shadow, gradient, or 3D effect.
+- White background and clean vector output.
+- Use one of three axis skeletons: L-frame, full box, or no frame with a grey
+  baseline.
+- Put a legend in a genuinely empty corner; never cover data or axis text.
+- Prefer direct labels over a legend when the encoding is obvious.
+- Keep one semantic colour mapping across an entire figure series.
 
-- 测量脚本：`work/figstyle/analyze1.py`（尺寸/调色板）、`analyze2.py`（精确色 + 轴线）、`analyze3/4.py`（文本行与字高）、`analyze5.py`（区域取色）、`analyze6/7.py`（刻度/柱/标记几何、线宽、虚线节距）、`font_match2.py`（字体 IoU 判定）。
-- 原始数据：`measurements/colors.json`、`geometry.json`、`text_rois.json`、`text_lines.json`、`style_report.json`、`style_report2.json`、`final_samples.json`。
-- 所有 hex 都来自参考 PNG 的**精确像素值**（未经压缩/量化估计）；线宽、刻度长度、字体高度均为像素级测量后按 96 dpi 换算。
-
-### 已知的取值不确定性
-
-1. 参考 PNG 的 96 dpi 是元数据；如果它们原本是被放大截屏的，物理尺寸要按比例缩小，**字号 pt 数值随之缩放**——此时请改用第 3.3 节的"pt / 每英寸"相对比例，结论不变。
-2. 图片1 与图片2 的深蓝略有差异（`#3C78BA` vs `#2467B1`），本规范统一为 `#2F70B7`；如需与旧图逐像素一致，可分别改回原值。
-3. 截图里的文字边缘带 ClearType 彩色描边（`#231815`、`#000040` 等），是截屏渲染产物，**不是设计色**，不要写进新图。
+For all final dimensions, stroke widths, typography, chart geometry, and
+checker commands, use [`svg_spec.md`](svg_spec.md).

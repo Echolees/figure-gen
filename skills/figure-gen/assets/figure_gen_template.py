@@ -99,14 +99,12 @@ def bar_geometry(n_categories, n_series=1):
 
     (two series: `x -/+ offset`).  One data unit is one category slot, so the bar
     width in mm never changes.  The returned panel width covers the **outermost
-    bar of every group** - before 2026-10-13 it counted a single bar, so grouped
-    panels came out ~16 mm too narrow and the outer bars were drawn off the axes.
+    bar of every group**.
 
     **`offset` is HALF the bar pitch.**  It is complete on its own only for two
     series; for three or more use `bar_positions()` instead of doing the
     arithmetic by hand - with three series `offset` is 2.6 mm while the pitch is
-    5.2 mm, so drawing at `x + i * offset` overlaps 4.5 mm bars by 1.9 mm
-    (ex19 shipped that bug for a few hours on 2026-10-13).
+    5.2 mm, so drawing at `x + i * offset` would overlap 4.5 mm bars.
     """
     slot = fp.bar_slot_mm(n_series)
     width = fp.BAR["width_mm"] / slot
@@ -141,8 +139,8 @@ def box_geometry(n_categories, n_series=2):
         ax.boxplot(vals, positions=[i - off, i + off], widths=bw)
         ax.set_xlim(*xlim)
 
-    Never scale a box to make a figure fit - compress the canvas instead
-    (2026-10-13).  One category with two boxes is 12.7 mm wide.
+    Never scale a box to make a figure fit - compress the canvas instead. One
+    category with two boxes is 12.7 mm wide.
     """
     slot = fp.box_slot_mm(n_series)
     width = fp.BOX["width_mm"] / slot
@@ -159,9 +157,8 @@ def fmt_num(value, fmt="{:+.2f}"):
     """Format a value label with the typographic minus used by the axis ticks.
 
     Accepts both styles: ``"{:+.1f}"`` (str.format) and ``"%+.1f"`` (%).  A
-    %-style template routed through ``str.format`` silently prints itself -
-    six delivered figures showed a literal ``%+.1f`` because of exactly that
-    mismatch, so every number label goes through this helper.
+    A %-style template routed through ``str.format`` silently prints itself, so
+    every number label goes through this helper.
     """
     text = (fmt % value) if "%" in fmt else fmt.format(value)
     return text.replace("-", "\u2212")
@@ -171,7 +168,7 @@ def wrap_label(text, width=34, max_lines=3):
 
     Row/category titles are never truncated to an ellipsis while lines are
     still available; when ``max_lines`` is reached the tail is shortened to the
-    same width so that no line can outgrow the label gutter (2026-10-13).
+    same width so that no line can outgrow the label gutter.
     """
     text = str(text)
     if "\n" in text:                       # already wrapped - do not re-wrap
@@ -218,7 +215,7 @@ def col_label_extent_mm(col_labels, rotation=90, fontsize=8):
     """How far rotated column labels reach below the matrix (mm).
 
     A heat-map colour bar is placed below that, so this value drives the bottom
-    margin of a heat-map figure (2026-10-13).
+    margin of a heat-map figure.
     """
     if not col_labels:
         return 4.0
@@ -296,7 +293,7 @@ def legend_rows(fig, canvas_w, canvas_h, right_mm, bottom_mm, rows, fontsize=8,
 
 
 # --------------------------------------------------------------------------
-# self-explaining figures (2026-10-13): a figure delivered on its own carries
+# Self-explaining figures: a figure delivered on its own carries
 # the key / caption a reader needs.  A series of figures keeps ONE identical
 # caption block - never a different caption per file or per panel.
 # --------------------------------------------------------------------------
@@ -329,9 +326,9 @@ def caption(fig, canvas_w, canvas_h, text, left_mm=None, bottom_mm=None,
     artist = fig.text(left_mm / canvas_w, bottom_mm / canvas_h, text,
                       fontsize=fontsize, ha="left", va="bottom", color=color,
                       linespacing=1.3)
-    # matplotlib does not clip fig.text: an over-long caption silently runs off
-    # the canvas and the exported file looks fine until someone opens it.  Measure
-    # the rendered width and fail loudly instead (2026-10-13).
+    # Matplotlib does not clip fig.text: an over-long caption silently runs off
+    # the canvas and the exported file looks fine until someone opens it.
+    # Measure the rendered width and fail loudly instead.
     try:
         fig.canvas.draw()
         width_mm = artist.get_window_extent(fig.canvas.get_renderer()).width \
@@ -350,9 +347,8 @@ def star_ink(fontsize=8, glyph="*"):
     """(ink bottom, ink height) of a glyph above the baseline, in mm.
 
     Arial's asterisk ink starts **1.20 mm above the baseline** and is 0.86 mm
-    tall at 8 pt.  matplotlib's "bottom" anchor sits on the descent line instead
-    (~0.6 mm lower), so a line-box anchored star floats ~1.9 mm above its rule
-    and then touches the rule stacked above it (measured 2026-10-13).
+    tall at 8 pt. Matplotlib's "bottom" anchor sits on the descent line instead,
+    so a line-box anchored star floats visibly above its rule.
     """
     from matplotlib.textpath import TextPath
     ext = TextPath((0.0, 0.0), str(glyph)[:1], size=fontsize).get_extents()
@@ -370,7 +366,7 @@ def sig_star(ax, x, y, label, fontsize=8, gap_mm=None, **kw):
 
     The label is anchored on the glyph **ink** (`star_ink`), so `gap_mm` is the
     distance a reader actually sees between the anchor point and the star; it
-    defaults to `SIG["star_gap_mm"]` = 0.25 mm.  The mapping (e.g. * p<0.05,
+    defaults to `SIG["star_gap_mm"]` = 0.6 mm.  The mapping (e.g. * p<0.05,
     ** p<0.01, *** p<0.001) belongs in the figure caption.
     """
     gap = fp.SIG["star_gap_mm"] if gap_mm is None else gap_mm
@@ -405,14 +401,10 @@ def jitter_offsets(size, bar_width, rng, spread=0.35):
     `bar_width` is the second value `bar_geometry()` returns; offsets are drawn
     uniformly from +/-`spread` (default 0.35) bar widths, so the point **centres**
     stay inside their bar and the points spread over that whole band instead of
-    piling up in the middle.  Two traps, both hit on 2026-10-13:
+    piling up in the middle.
 
-    * scale the jitter with the **bar**, never with the category slot (a
-      three-series group has a 16.4 mm slot around a 4.5 mm bar - slot-scaled
-      jitter puts ~13 % of the markers outside the bars);
-    * draw it **uniform**, not normal: with three replicates a small-sigma normal
-      leaves two thirds of the points in the middle tenth of the bar ("all points
-      huddled in the centre").
+    Scale the jitter with the **bar**, never with the category slot, and draw it
+    **uniform**, not normal.
 
         offs = ft.jitter_offsets(vals.size, bar_w, rng)
         ax.scatter(xpos + offs, vals, s=16, ...)
@@ -439,7 +431,7 @@ def place_rules(comparisons, positions, tops, panel_height_mm, ylim_top,
 
     `ys` comes back in the input order.  Every distance comes from the palette
     (`SIG["rule_gap_mm"]`, `SIG["star_gap_mm"]`, `SIG["star_pad_mm"]`), so a bar
-    figure with rules looks the same whatever script drew it (2026-10-13).
+    figure with rules looks the same whatever script drew it.
     """
     if not comparisons:
         return ylim_top, []
@@ -460,7 +452,7 @@ def place_rules(comparisons, positions, tops, panel_height_mm, ylim_top,
 
 
 def group_clearance(positions, tops, x1, x2, pad_mm=0.0, mm_per_unit=None):
-    """Data height a comparison rule has to clear (2026-10-13).
+    """Data height a comparison rule has to clear.
 
     `positions`/`tops` are the x positions and the **drawn** top of every bar -
     mean + SD, the whisker cap, or the topmost jittered marker, because with a
@@ -476,7 +468,7 @@ def group_clearance(positions, tops, x1, x2, pad_mm=0.0, mm_per_unit=None):
 
 def stack_rules(spans, floors, mm_per_unit, gap_mm=None, rule_gap_mm=None,
                 pitch_mm=None, fontsize=8, overlap_pad=0.06):
-    """Place comparison rules in levels above their data (2026-10-13).
+    """Place comparison rules in levels above their data.
 
     `spans` = [(x1, x2), ...] in data units, `floors` = the height each rule has
     to clear (`group_clearance`), `mm_per_unit` = panel height / ylim top.  Two
@@ -570,7 +562,7 @@ def save(fig, stem, dpi=600, check=True, allow_opacity=False, quiet=False, strok
 
     allow_opacity=True  dense scatter panels (documented transparency exception)
     stroke="0.25,0.5"   allowed stroke set; needed for figures whose scatter
-                        markers carry 0.25 pt edges (2026-10-13).  Pass
+                        markers carry 0.25 pt edges.  Pass
                         check=False for such figures and validate them with
                         scripts/check_figures.py instead.
     """

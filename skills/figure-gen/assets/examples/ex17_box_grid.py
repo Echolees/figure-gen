@@ -1,6 +1,6 @@
 """ex17 - small-multiple grid of box + jitter panels (fixed box geometry).
 
-Rules exercised (2026-10-13):
+Rules exercised:
 
 * every box is exactly as wide as a bar (4.5 mm) with the bar spacers
   (`ft.box_geometry`); the cell width is the panel width plus a y-axis gutter,

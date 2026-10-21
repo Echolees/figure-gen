@@ -1,4 +1,4 @@
-"""ex2 - z-score heatmap, final style (2026-10-13).
+"""ex2 - final-style z-score heatmap.
 
 Rules shown:
 

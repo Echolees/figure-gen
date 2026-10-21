@@ -1,4 +1,4 @@
-"""ex8 - Kaplan-Meier survival with a three-line risk table (85 x 78 mm).
+"""ex8 - Kaplan-Meier survival with a three-line risk table (65 x 65 mm).
 
 Rules exercised: L-frame, 0.5 pt step curves, censoring ticks, legend placed inside
 the empty top-right corner, log-rank p under the legend, and a risk table drawn as

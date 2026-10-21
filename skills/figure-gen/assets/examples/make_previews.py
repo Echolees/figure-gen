@@ -16,9 +16,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 PREV = os.path.normpath(os.path.join(HERE, "..", "previews"))
 PX_PER_MM = 3.6
-# 0.7 mm between the bars of a group is 2.5 px here; at the old 2.6 px/mm it was
-# 1.8 px and a LANCZOS downscale merged neighbouring bars into one another, which
-# reads as "the bars overlap" in the contact sheet (2026-10-13).
+# 0.7 mm between the bars of a group is 2.5 px here, enough to survive the
+# contact-sheet downscale without merging neighbouring bars.
 
 CANVAS_MM = {
     # 65 mm rule: 65x65 first; when content does not fit, one side stays at 65
@@ -62,8 +61,8 @@ def main():
         src = os.path.join(OUT, name + ".png")
         if not os.path.exists(src):
             sys.exit("missing %s - run the ex*.py scripts first" % src)
-        # guard: the declared canvas must match the SVG that was actually produced,
-        # otherwise the preview would be stretched (this bit us once with ex10)
+        # Guard: the declared canvas must match the SVG that was actually
+        # produced, otherwise the preview would be stretched.
         svg = os.path.join(OUT, name + ".svg")
         if os.path.exists(svg):
             import re

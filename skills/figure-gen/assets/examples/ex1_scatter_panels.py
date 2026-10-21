@@ -1,7 +1,7 @@
-"""ex1 - PCA / volcano / MA row (170 x 70 mm).
+"""ex1 - PCA / volcano / MA row (130 x 130 mm).
 
 Demonstrates the dense-scatter rules: low-saturation pastel fills, mid-tone
-0.5 pt edges, transparency (alpha) instead of opaque blobs, grey background
+0.25 pt edges, transparency (alpha) instead of opaque blobs, grey background
 cloud, box frames and near-square plot areas.
 """
 

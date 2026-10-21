@@ -1,4 +1,4 @@
-"""ex15 - stacked direction counts with the label OUTSIDE the bar (2026-10-13).
+"""ex15 - stacked direction counts with the label outside the bar.
 
 Rules exercised:
 

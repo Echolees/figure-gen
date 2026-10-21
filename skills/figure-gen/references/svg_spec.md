@@ -1,513 +1,506 @@
-# SVG 图表处理要求（绝对尺寸版）
+# SVG figure specification: absolute final-size edition
 
-> 这份文件是**出图时的执行标准**：所有线/描边 **0.5 pt**，所有字号只用 **8 pt 或 10 pt**，
-> 画布按**最终成品尺寸**制作，**交付 SVG 后不再缩放**。
-> `STYLE_SPEC.md` 是参考图的逐像素测量记录（用于还原版式比例），本文件是落地的绝对数值版。
+> This file is the normative execution contract for figure generation.
+> [`style_reference.md`](style_reference.md) records measurement provenance
+> only. If the documents disagree, this file wins.
 
----
+## 1. Fixed output values
 
-## 1. 三条硬性数值
-
-| 项目 | 规定值 | 适用对象 |
+| Item | Required value | Applies to |
 |---|---|---|
-| **线宽 / 描边** | **0.5 pt**（唯一值） | 轴线、刻度线、柱/条描边、误差棒、误差棒帽、虚线、标记描边、图例框、面板边框、引线 |
-| **字号** | **8 pt 或 10 pt** | 8 pt：刻度标签、图例、注释、数值标签、图注；10 pt：轴标题、关键标注（RR/p） |
-| **画布** | 最终成品尺寸，1:1 | 单面板 65 × 65 mm；放不下时保住一边 65 mm（见 §3） |
+| Default stroke | **0.5 pt** | Axes, ticks, bar/box edges, error bars, caps, dashed rules, leader lines, legend frames, cell outlines, and colour-bar frames |
+| Dense-scatter marker edge | **0.25 pt** | Volcano, MA, PCA, UMAP, and dispersion markers only |
+| Text | **8 pt or 10 pt** | 8 pt: ticks, legend, notes, captions, and value labels; 10 pt: axis titles, units, and key statistics |
+| Canvas | **Final printed size, 1:1** | Start at 65 x 65 mm; extend only the dimension that overflows |
+| Output master | **Vector SVG** | Never rescale the exported SVG later |
 
-上下标（mathtext 的 `log₂`、`χ²` 等）按 **0.7 × 基准字号**，即 10 pt 正文 → 7 pt 下标，8 pt 正文 → 5.6 pt 下标；脚本会把这几个尺寸单独统计，不算违规。
+Sub- and superscripts use **0.7 x** the base size: 7 pt with 10 pt text and
+5.6 pt with 8 pt text. The checker recognises these reduced sizes separately.
 
----
+## 2. Units and coordinate system
 
-## 2. 单位与坐标系（最容易出错的地方）
+### 2.1 Conversion
 
-### 2.1 换算表
+| Value | pt | mm | CSS px at 96 dpi |
+|---|---:|---:|---:|
+| House stroke | 0.5 | 0.1764 | 0.667 |
+| Small text | 8 | 2.822 | 10.667 |
+| Large text | 10 | 3.528 | 13.333 |
 
-| 值 | pt | mm | px（96 dpi 屏幕 px） |
-|---|---|---|---|
-| 描边 | **0.5** | 0.1764 | 0.667 |
-| 小字号 | **8** | 2.822 | 10.667 |
-| 大字号 | **10** | 3.528 | 13.333 |
+### 2.2 One SVG user unit must equal one point
 
-### 2.2 SVG 里的 user unit 必须等于 1 pt
-
-推荐写法（matplotlib 默认就是这个形式）：
+Matplotlib's default form is preferred:
 
 ```xml
-<svg width="240.945pt" height="204.094pt" viewBox="0 0 240.945 204.094">
+<svg width="240.945pt" height="204.094pt"
+     viewBox="0 0 240.945 204.094">
 ```
 
-此时 `stroke-width="0.5"` = 0.5 pt，`font-size="8"` = 8 pt，所见即所得。
+Here `stroke-width="0.5"` is 0.5 pt and `font-size="8"` is 8 pt.
 
-也允许"画布用 mm、viewBox 用 pt"：
+A physical millimetre canvas with a point-based viewBox is also valid:
 
 ```xml
-<svg width="85mm" height="72mm" viewBox="0 0 240.945 204.094">
+<svg width="85mm" height="72mm"
+     viewBox="0 0 240.945 204.094">
 ```
 
-只要 `viewBox 宽 ÷ 画布宽(pt) = 1`，内部数值依旧是 pt，**无需换算**。
+This is valid only when `viewBox width / physical width in pt = 1`.
 
-### 2.3 缩放的两种致命情况（脚本会自动检出）
+### 2.3 Scaling failures
 
-| 情况 | 后果 | 处理 |
+| Failure | Consequence | Fix |
 |---|---|---|
-| 只改画布不改 viewBox：`width="85mm"` → `width="170mm"`，viewBox 不动 | 1 user unit 变成 2 pt，**0.5 的描边实画 1.0 pt**，8/10 pt 的字变成 16/20 pt | 用 `svg_style.py fix` 重算，或把 viewBox 一起等比放大 |
-| 只给 `viewBox` 不给 `width/height` | 物理尺寸未定义，排版软件按任意尺寸缩放 | 必须补 `width/height`（带单位） |
+| Change physical width without changing the viewBox | One user unit becomes a different number of points; strokes and text scale together and miss the house values | Re-emit at the intended size or scale the viewBox consistently |
+| Provide only `viewBox`, without physical `width` and `height` | The final size is undefined and layout software may scale arbitrarily | Add `width` and `height` with units |
+| Drag-resize an SVG in Word, PowerPoint, Illustrator, or Inkscape | 0.5 pt strokes and 8/10 pt text no longer match the contract | Return to the script, change the canvas, and regenerate |
 
-**禁止**的做法：在 Word/PPT/AI/Inkscape 里用鼠标拉伸已经做好的 SVG。文字和描边会同时被缩放，
-`0.5 pt` 与 `8 pt` 一起失真；一律回到"改画布尺寸 → 重新出图"。
+`vector-effect="non-scaling-stroke"` locks strokes but not text and is not part
+of this specification.
 
-`vector-effect="non-scaling-stroke"` 只能锁住描边、不会锁住字号，混用会让线宽与文字比例脱节，
-**本规范不使用**。
+## 3. Canvas and layout
 
----
+### 3.1 Base footprint
 
-## 3. 画布尺寸建议（mm）
+The reference unit is **U = 65 mm**, the footprint of one panel including its
+axis titles, tick labels, legend, and any table below the axis.
 
-| 用途 | 画布 | 版心比例（left, bottom, width, height） |
-|---|---|---|
-| 单面板柱状 / 箱线 / 折线 | 65 × 65 | 见 `assets/examples/ex5_boxplot_jitter.py`（直接给 mm） |
-| 横向排行条形 | 65 × 65（长标签可加宽到 ≤ 2 × 65） | 见 `assets/examples/ex13_bar_ranked.py` |
-| 散点 / 相关矩阵 | 65 × 65 | 见 `assets/examples/ex9_correlation_matrix.py` |
-| 多面板组图 | 130 × 130（2–4 面板）、195 × 195（5–9 面板） | 见 `assets/examples/ex4_multipanel_qc.py` |
+| Content | Preferred canvas |
+|---|---|
+| One panel | **65 x 65 mm** |
+| 2-4 panels | **130 x 130 mm** |
+| 5-9 panels | **195 x 195 mm** |
 
-matplotlib 写法：`fig = ft.new_figure(65, 65)`（`assets/figure_gen_template.py`），其中 `mm(v) = v/25.4`。
-版心用 `fig.add_axes([...])` 固定，**不要** `tight_layout()`（会改掉版心比例）。
+If the square layout does not fit, determine which dimension overflows and
+keep the other side at **65 mm**:
 
-**整幅图的长宽比：默认接近正方形（宽 : 高 ≈ 1.0 : 1 ~ 1.2 : 1）——口径是"整幅成品图"，
-不是只算绘图区。** 量的时候把**轴标题、刻度标签、图例/图注、轴下表格、色条**
-全部算进去（也就是 SVG 的 `width : height`）。宽而扁的整幅图会让图在排版里显得轻、
-被编辑器压小，宽扁的绘图区还会放大横向差异、压缩纵向差异，容易误判。
+- Vertical overflow: use `65 x H`, such as a 30-row heatmap at `65 x 130`.
+- Horizontal overflow: use `W x 65`, such as a forest plot at `100 x 65`.
+- Overflow in both dimensions: move up to the next square layout and try
+  again.
 
-**画布尺寸：65 × 65 mm 优先（2026-09-29 定稿）**。
-以 **基准单元 U = 65 mm**（= 一个面板连同轴标题、刻度标签、图例、轴下表格的外框尺寸）为准：
+The canvas must be the smallest rectangle that fits the content. Do not round
+up to a visually convenient size. The overall aspect ratio must remain within
+**1:2 to 2:1**. Avoid narrow strips such as 1:3 or 3:1.
 
-| 优先级 | 画布 | 说明 |
-|---|---|---|
-**① 首选 1:1**：单面板 **65 × 65**；2–4 面板 **130 × 130**；5–9 面板 **195 × 195**。
+### 3.2 Plot area
 
-**② 放不下时**：先判断是**横向**还是**纵向**放不下，**保住另一边 = 65 mm**，只延伸超出的那一维，
-并且取"刚好放得下的最小长度"（紧凑，不凑整）：
+- Keep the plotting area close to square whenever the chart type permits.
+- Count every visible component when deciding whether the canvas fits: axis
+  titles, tick labels, wrapped labels, legends, annotations, captions, colour
+  bars, and tables.
+- Use `fig.add_axes([...])` or `ft.panel(...)` with explicit millimetre
+  geometry. Do not use `tight_layout()`, which changes measured proportions.
+- Use 130 x 130 mm or 195 x 195 mm grids before considering an elongated
+  multi-panel canvas.
+- A content-driven canvas is allowed for a whole-cell schematic or another
+  genuinely non-chart composition; document the size in the script.
 
-- 纵向放不下 → **65 × H**：30 行热图 65 × 130；50 行热图 65 × 195；
-- 横向放不下 → **W × 65**：森林图（长标签 + 绘图区 + 数值列）100 × 65；
-- 两个方向都放不下 → 升到上一档方形（130 × 130 / 195 × 195）后重新按 ① 排版。
+### 3.3 Bar-chart canvas override
 
-长宽比任何情况下不得超出 **1:2 ~ 2:1**（即最长边 ≤ 2 × 65 mm 的整数倍关系），
-不要出现 1:3 / 3:1 长条；也不要为了"看起来统一"把画布撑大。
+Bars and boxes have fixed physical geometry, so their canvases are not forced
+to 65 x 65 mm:
 
-实施细则：
+- The vertical / value dimension of a vertical bar panel is normally
+  **65 mm**.
+- The horizontal dimension follows the label gutter plus the number of
+  categories and the fixed slot width.
+- Ten categories may require a canvas wider than 65 mm. Never shrink bar
+  width or spacing to preserve a square canvas.
 
-- 先按内容排版（轴标题、图例、表格都放好），**再量整体比例**，超界就调整画布或改列数
-  （多面板优先 2×2 网格而不是 1×3 横排；三面板可以两上一下居中）。
-- 绘图区在画布内**仍尽量接近正方形**（1:1 ~ 1.2:1），但以整幅图为准。
-- 只有确有必要才允许整幅图偏离正方形（且偏差不超过 ~1.4），例如：
-
-- 基因体覆盖、时间序列等需要"位置轴"足够长的曲线；
-- 行数 > 20 的基因热图（行标签要 8 pt，必须给足高度，属于必要例外）；
-- 同一图上要并排比较多个分布。
-
-多面板图里应逐面板检查：GO 点图、火山图、MA 图、PCA、箱线图这类面板尽量做成方形，
-长条形的 GO term 标签放到绘图区左侧的留白里，而不是把绘图区横向拉宽。
-
-> 版心比例来自参考图的像素比例，但在**成品尺寸 + 8/10 pt 绝对字号**下必须复核一次：
-> 左侧要放得下"刻度 + 刻度标签 + 长轴标题"，否则会把 y 轴标题裁掉。上表数值已按 8/10 pt 验算；
-> 若轴标题特别长（如 `log₂(2 h APF (Chol/MF))`）或刻度标签有 4 位以上数字，把 left 再放宽 0.02–0.04。
-
----
-
-## 4. 描边与线条规则
-
-1. **唯一线宽 0.5 pt**：轴线、刻度、柱边、误差棒、误差棒帽、虚线、标记描边、图例框、面板框、引线。
-2. 线端与连接：`stroke-linecap="butt"`、`stroke-linejoin="miter"`（圆角在 0.5 pt 下会变糊）。
-3. 虚线：`stroke-dasharray="2.1 1.4"`（pt），与 0.5 pt 线宽配套；不要用 `dasharray="none"` 与实线混排。
-4. **不要 hairline**：0 pt / 0.25 pt / "hairline" 在不同输出设备上宽度不可控。
-5. 只填充不描边的元素显式写 `stroke="none"`；只要描边的元素显式写 `fill="none"`。
-6. **不使用滤镜、阴影、透明度**（`filter`、`opacity`、`fill-opacity`）；需要浅色就填一个预先混好的不透明色。
-7. 位图禁止内嵌（`<image>`）：整张图必须纯矢量，否则期刊/排版端会重新压缩。
-
----
-
-## 5. 字体规则
-
-| 用途 | 字号 | 字重/样式 |
-|---|---|---|
-| 刻度标签、图例、图注、数值标签、轴下说明 | **8 pt** | regular |
-| 轴标题、单位、关键标注（RR、p 值） | **10 pt** | regular（`p` 用斜体） |
-| 上下标 | 0.7 × 基准（10 → 7 pt） | 与正文同族 |
-
-其它要求：
-
-- `font-family="Arial, Helvetica, sans-serif"`（中文标签追加 `Microsoft YaHei` 或 `SimHei`，字号不变）。
-- 同一张图里**只允许出现 8 和 10 两个字号**（上下标除外）；不要把 9、11、12 混进来。
-- 文字必须保持可编辑的 `<text>`（matplotlib：`svg.fonttype: none`）；若期刊要求转曲，**另存一份可编辑版**。
-- `p` / `n` / `r` 等统计量字母用斜体 `<tspan font-style="italic">`，数字与运算符保持正体。
-- 不写图表标题；多面板不加面板字母（见本文件末尾硬规则）。
-
----
-
-## 6. 颜色（SVG 里 fill / stroke 成对给）
-
-| 角色 | fill | stroke |
-|---|---|---|
-| 主系列（蓝） | `#DCE9F7` | `#2F70B7` |
-| 第二系列（橙） | `#FDEBD9` | `#CD832E` |
-| 第三系列（绿） | `#DCF0DC` | `#4F9B5F` |
-| 第四系列（紫） | `#EFE2FB` | `#8B5FBF` |
-| 背景点 / 不显著 | `#D4D4D4` | `none` |
-| 语义色（散点） | `#FFC080` / `#A0FFA0` / `#DE8BF9` | `none` |
-| 单点高亮 | `#E60012` | `none` |
-| 文本 | `#000000`（主）/ `#404040`（说明）/ `#555555`（数值标签、灰基线） | — |
-
-填色与描边必须成对出现（浅底 + 同色系深边）；禁止把浅色只当填充而让描边继承默认黑色。
-
-### 6.1 散点类图（火山图 / MA / PCA / UMAP）：低饱和淡色系 + 透明度
-
-散点类图**默认使用低饱和淡色系**（浅蓝 / 浅黄 / 浅绿 / 浅紫 + 灰）：填充色尽量靠近白色，
-描边只用中间调，避免"荧光感"：
-
-| 语义 | fill | stroke | 点面积 s | 透明度 |
-|---|---|---|---|---|
-| 浅蓝（下调 / 第一组） | `#AFDAF5` | `#5B9BD5` | 少点 16 / 显著 10 / 背景 4 | 少点 0.85、显著 0.70、背景 0.45 |
-| 浅黄（上调 / 第二组） | `#FCF0C4` | `#EED243` | 同上 | 同上 |
-| 浅绿（第三组） | `#CCF7CC` | `#7FC986` | 同上 | 同上 |
-| 浅紫（第四组） | `#EBD2FB` | `#B98AE0` | 同上 | 同上 |
-| 灰（不显著 / 背景） | `#D4D4D4` | 无描边 | 3（点少时到 12） | 0.45 |
-| 强调单点 | `#FFB3B8` | `#C0323F` | 12–16 | 0.85 |
-
-规则：
-
-- **点少 → 画大（s ≈ 12）；点多 → 只把显著子集画大（s ≈ 7），背景云保持 s ≈ 3。**
-- **密集散点必须加透明度**（fill / stroke opacity 0.45–0.85）：不透明的大点叠在一起会糊成实心块；
-  这是规范里唯一允许使用 opacity 的场景，检查时用 `svg_style.py check --allow-opacity`。
-- 描边 0.5 pt 只给显著点与少点，背景云不描边（省体积）；颜色浅时靠透明度叠加来体现密度。
-- **点图（GO / 通路富集 dot plot）单独放宽**：每块面板只有十几到几十个点，点面积按 Count 线性映射到
-  **s = 12–50 pt²**（最小 12，最大 50），并在图下方配一个 **3 档尺寸图例**（最小 / 中间 / 最大 Count），
-  这样既能看清大小差异，也不会因为点太小而读不出富集强度。
-- 点图的类别标签（8 pt）**截断到 ≤30 字符**（在词边界收尾并加省略号），保证整条标签落在绘图区左侧的
-  留白里；每块面板按真实数据给足 10–12 行，行数太少会让点图看起来很空，可读性反而更差。
-- **坐标上限要留标记半径的余量**：散点/点图的 x 或 y 上限在数据最大值之外再留 **≥12 %**，
-  否则最外侧的点会被坐标轴裁掉（看上去像半圆）。改完务必放大检查最外圈的点是否完整。
-- **图注/图例要紧凑且对齐**：点图的颜色图例与尺寸图例合并为**两行**，整体**右对齐到绘图区右缘**
-  （不是画布居中、也不要散在两边）；直接用 `figure_gen_template.legend_strip()`，
-  参数 `right_mm` 传绘图区右缘坐标。
-- 一帧里若同时出现 4 个类别，用"浅蓝 / 浅黄 / 浅绿 / 浅紫"这套；不要退回 tab10。
-
-### 6.2 热图（z-score 矩阵）
-
-- 色带**直接取散点描边用的两支颜色**做端点：`#5B9BD5`（蓝）→ `#FFFFFF`（白）→ `#EED243`（黄），
-  中间档 `#8FBBE4 / #C3DAEE / #F6EFC3 / #F3E383`。这样热图与散点、分组标注处于同一色彩家族，
-  饱和度居中：比"深蓝—橙"克制，又不像"浅蓝—浅橙"那样发白。
-- `vmin/vmax = ±1.5` 是默认值，但**必须随数据自适应**（2026-10-13 定稿）：取矩阵 `|z|` 的
-  **98 分位**，若该值 < 1.25 就把色域收紧到它（下限 0.8），否则整块矩阵都会落在色带中段、
-  看着"一个颜色"（例：top-50 DEG 热图 `|z|max` 仅 1.13，色域收紧到 ±1.1 后对比才出来）；
-  `|z|` 较大时保持 ±1.5（超出部分按 ±2.5 截断）。色条刻度跟着实际范围走
-  （[-lim, 0, +lim]）。显式指定 vmin/vmax 的图（相关矩阵、距离矩阵）不参与自适应。
-- **色条（z-score bar）水平放在矩阵下方、紧贴样品名，宽度与矩阵主体等宽**，高 3 mm，
-  标签 `z-score` 放在色条左端（8 pt）。不要竖放在右侧，也不要短于矩阵宽度。
-- **单元格之间不画分隔线**：连续色块才能体现整体趋势，白色描边会把矩阵切成"拼图"。
-  注意 `pcolormesh` 本身的四边形之间会有 1 px 抗锯齿接缝（放大可见浅色细线），
-  解法是给每个格子加**同色描边**：`edgecolors="face", linewidth=0.5, antialiased=False`，
-  视觉上仍是连续色块，同时满足 0.5 pt 线宽规范（`imshow` 会内嵌位图，不能用）。
-- **样品名（列标签）竖排在矩阵下方**（90°），**不画分组色条、也不写分组名**
-  （2026-10-13 定稿；分组靠样品名前缀，如 `10D_1` / `1M_1` 读出）。色条紧接在样品名下方，
-  间距不再留大片空白。行标签最多折 3 行、不截断，列标签栏宽度按最长一行计算。
-- 行序按组间差值排序，不要画黑色树状图。
-
----
-
-## 7. 几何尺寸（在 8 / 10 pt 字号下的绝对值）
-
-| 元素 | 值 | 说明 |
-|---|---|---|
-| 轴线、刻度线、柱/条描边、误差棒、图例框 | 0.5 pt | 统一 |
-| 刻度长度 | 2.8 pt（单面板）/ 4.2 pt（散点方框） | 方向朝外，只在下/左 |
-| 刻度标签间距 | 2 pt（`tick pad`） | — |
-**柱几何是固定常量（不随图改变，定义在 `figure_gen_palette.BAR`）**：
-
-| 元素 | 固定值 | 说明 |
-|---|---|---|
-| 竖柱宽度 | **4.5 mm** | 任何图、任何系列数都一样宽 |
-| 柱/组之间的间隔 | **1.5 mm** | 相邻柱或相邻组之间的空白 |
-| 同组内两根柱的间隔 | **0.7 mm** | 成对柱之间的固定小间隔 |
-| 横条厚度 | **4.5 mm** | 与竖柱同宽 |
-| 横条间隔 | **1.5 mm** | 排行条形图（节距 6.0 mm） |
-| 柱状面板高度 | **36 mm** | 与参考面板（ex4 文库大小）一致 |
-| 柱到轴端的留白 | **1.5 mm** | 与柱间留白一致：首柱到纵轴 = 末柱到横轴末端 = 1.5 mm（横条图上下同理） |
-
-一个类别槽宽 = 柱宽 + 间隔（单系列 **6.0 mm**，成对柱 11.2 mm）。**槽宽由柱几何决定，
-画布宽度随之推算**，而不是先定画布再挤柱宽：面板宽 = `类别数 × 6.0 mm + 1.5 mm`
-（两端各 1.5 mm 留白 − 各半格 0.75 mm），即 4 个类别 **25.5 mm**、5 个类别 **31.5 mm**。
-用 `figure_gen_template.bar_geometry(n_categories, n_series)` 取
-`(panel_width_mm, bar_width_data, offset_data, xlim)`，直接把返回的 `xlim` 设给坐标轴
-（1 数据单位 = 1 槽）；横条图用 `hbar_geometry()` 返回的 `ylim`。**分组柱**（2026-10-13 修正）：
-返回的面板宽度已包含每组**最外侧那根柱**——此前 n_series ≥ 2 时只按一根柱算宽度，面板偏窄约
-16 mm，最外侧的柱子会画到坐标轴以外；组内第 i 根柱的中心 =
-`类别 + (i − (n_series − 1) / 2) × 2 × offset`（两条柱即 `x ∓ offset`）。
-
-**柱上必须叠加实际数据散点**：凡是"柱子 = 若干次重复的均值"的图，都要把每次观测以抖动散点画在柱子上
-（**淡色填充 + 中间调 0.5 pt 描边**、`s = 16 pt²`、`alpha ≈ 0.85`）。横向抖动一律用
-`ft.jitter_offsets(n, bar_width, rng)`：**在 ±0.35 柱宽内均匀取**——点的**质心留在柱内**，同时铺满整条
-允许带；两个反向的坑都踩过（2026-10-13）：①按"槽宽"取（旧写法"0.11 槽宽"）——三系列一组的槽宽
-16.4 mm 而柱宽只有 4.5 mm，约 13% 的点飘到柱外；②按正态取、σ 很小——3 个重复里有 2/3 挤在柱心
-十分之一宽度内，"挤在中间"。
-柱子只表示单一测量值（如文库大小、每个样本一个数）时不需要加点，但要在图注里说明。
-散点用柱子的深色描边色，画在误差棒之下、柱子之上（`zorder` 在两者之间）。
-
-**柱状图的画布尺寸（覆盖 65 × 65 默认）**：柱状图的**纵向（数值方向）固定 65 mm**，
-横向 = `轴标签留白 + 类别数 × 槽宽 + 2 mm`，按这个宽度**压缩画布**（不留空白），
-类别多到装不下时才**放宽画布**：
-
-| 类别数 | 面板宽 | 画布（纵向 65） |
-|---|---|---|
-| 3 | 19.5 mm | 34.5 mm |
-| 4 | 25.5 mm | 40.5 mm |
-| 5 | 31.5 mm | 46.5 mm |
-| 7 | 43.5 mm | 58.5 mm |
-| 10 | 61.5 mm | 76.5 mm |
-
-绝不允许为了塞进画布而把柱子改窄或把间隔改小——**永远是画布适应柱子**。
-配套的标签规则：槽宽只有 6.0 mm，**横轴分类标签超过 3–4 个字符就要旋转 30–45°**
-（`ha="right", rotation_mode="anchor"`），否则相邻标签会贴在一起；标签更长的图直接按横向溢出加宽画布。
-| 横条高度 | 0.70 数据单位 | 0.70 实 + 0.30 空 |
-| 误差棒帽宽 | 3.0 pt（matplotlib `capsize=1.5`） | 帽厚 = 线宽 0.5 pt |
-| 散点标记直径 | 3.2 pt（matplotlib `s≈10`） | 高亮红点 `s≈26` |
-| **散点标记描边** | **0.25 pt** | 火山图 / MA / PCA / 离散度图；轴、虚线、柱、箱、引线仍 0.5 pt |
-| 零线/参考线 | 0.5 pt，`dasharray 2.1 1.4` | 黑或 `#555555` |
-| 版心比例 | 见第 3 节表 | 与画布大小无关 |
-
-**箱线图的箱体几何 = 柱的同一组常量**（2026-10-13 定稿，定义在 `figure_gen_palette.BOX`）：
-
-| 元素 | 固定值 | 说明 |
-|---|---|---|
-| 箱体宽度 | **4.5 mm** | 与竖柱完全相同；曾经试过 2×（9 mm）被否 |
-| 同类内两箱间隔 | **0.7 mm** | 与成对柱一致 |
-| 类别之间的间隔 | **1.5 mm** | 与柱/组间隔一致 |
-| 两端留白 | **1.5 mm** | 首箱到轴端 = 末箱到轴端 |
-
-一个类别槽宽 = 两箱 + 间隔 + 类别间距 = **11.2 mm**；单类别（两箱）面板 = **12.7 mm**，
-两类别 = 23.9 mm。用 `figure_gen_template.box_geometry(n_categories, n_series)` 取
-`(panel_width_mm, box_width, offset, xlim)`：把返回的 `xlim` 设给坐标轴、按 `box_width` 画箱、
-`±offset` 放两组。**画布宽度永远由箱体反推**——绝不为塞进画布把箱体改窄；小多图网格则让
-每个格子的高度跟着行数走（`hbar_grid`/`box_grid` 的自动列数选择保证整幅图仍在 1:2…2:1 内）。
-
-### 从参考图换算到绝对值的尺子
-
-参考 PNG 是放大后的位图，直接量到的 px 不能当最终尺寸。用"文字"当尺子：先假定参考图里的刻度文字
-最终是 8 pt（Arial 帽高 = 0.716 em），得到放大倍数 k，再换算：
-
-**目标 pt = 参考 px × 0.75 ÷ k**
-
-| 参考图 | 刻度文字墨高（px） | 假定最终字号 | 放大倍数 k | 1 pt 对应 px |
-|---|---|---|---|---|
-| 图片1（柱状） | 19.5 | 8 pt | 2.55 | 3.40 |
-| 图片2（横条） | 15 | 8 pt | 1.96 | 2.62 |
-| 截图（散点） | 23 | 8 pt | 3.01 | 4.01 |
-
-用这把尺子还原的例子：刻度长 9 px ÷ 3.40 = **2.6 pt**、误差棒帽 10 px ÷ 3.40 = **2.9 pt**、
-散点直径 12.5 px ÷ 4.01 = **3.1 pt** —— 与上表的 2.8 / 3.0 / 3.2 pt 一致。
-（参考图里 2–3 px 的细描边换算后是 0.5–0.9 pt，因此统一收到 **0.5 pt**，比原图更干净。）
-
----
-
-## 8. 标准处理流程
+The implementation source of truth is
+`assets/figure_gen_template.py`:
 
 ```python
-import matplotlib.pyplot as plt
-plt.style.use(".../mplstyle/morz_svg.mplstyle")     # 0.5 pt + 8/10 pt
-fig = ft.new_figure(65, 65)                         # 成品尺寸：65 × 65 优先
-ax  = ft.panel(fig, 65, 65, left=13, bottom=14, width=43, height=42)   # mm 版心（ft = assets/figure_gen_template.py）
-...                                                 # 所有 lw 保持 0.5
-fig.savefig("fig.svg")                              # svg.fonttype: none
+panel_w, bar_w, offset, xlim = ft.bar_geometry(n_categories, n_series)
+panel_w, box_w, offset, xlim = ft.box_geometry(n_categories, n_series)
+panel_w, thickness, ylim = ft.hbar_geometry(n_categories)
 ```
+
+## 4. Strokes, fills, and vector output
+
+1. Use **0.5 pt** for every default stroke.
+2. Dense-scatter marker edges may use **0.25 pt**. No other 0.25 pt elements
+   are permitted.
+3. Use `stroke-linecap="butt"` and `stroke-linejoin="miter"`.
+4. Use `stroke-dasharray="2.1 1.4"` for dashed rules and reference lines.
+5. Do not use hairlines, zero-width strokes, filters, shadows, bevels, or 3D
+   effects.
+6. Every filled data mark must have a matching mid-tone edge unless it is a
+   dense background cloud where an edge would inflate the file size.
+7. If an element has no fill, write `fill="none"`. If it has no stroke, write
+   `stroke="none"`.
+8. Do not embed raster images with `<image>`. The master figure must remain
+   vector.
+9. Opacity is allowed only for overlapping dense-scatter clouds and the
+   documented box-jitter variant. Pre-mix pale colours instead of using
+   transparency everywhere else.
+
+## 5. Typography
+
+| Role | Size | Style |
+|---|---:|---|
+| Tick labels, legend, notes, captions, value labels | **8 pt** | Regular |
+| Axis titles, units, key statistics | **10 pt** | Regular; italicise statistical symbols |
+| Sub- and superscripts | 0.7 x base | Same family as the text |
+
+Additional rules:
+
+- Use `Arial, Helvetica, sans-serif`. For Chinese labels, append
+  `Microsoft YaHei` or `SimHei` without increasing the size.
+- Use only 8 pt and 10 pt in the main text. Do not introduce 9, 11, or 12 pt.
+- Keep text editable as `<text>`; in Matplotlib use `svg.fonttype: none`.
+- Italicise `p`, `P`, `n`, and `r`; keep digits and operators upright.
+- Use true sub- and superscripts, not literal `_2`.
+- Do not use bold text.
+- Do not add a chart title.
+- **Do not add panel letters (`a`, `b`, `c`) anywhere.** Identify panels by
+  axis titles, semantics, and position.
+
+## 6. Colour system
+
+### 6.1 Duo-tone data palette
+
+| Series | Fill | Edge |
+|---|---|---|
+| Blue / first group / down | `#DCE9F7` | `#2F70B7` |
+| Orange / second group | `#FDEBD9` | `#CD832E` |
+| Green / third group | `#DCF0DC` | `#4F9B5F` |
+| Purple / fourth group | `#EFE2FB` | `#8B5FBF` |
+| Grey / not significant | `#E8E8E8` | `#7F7F7F` |
+| Red / emphasis | `#FBE0E2` | `#C0323F` |
+
+Use `PAIRS[name]` from `assets/figure_gen_palette.py`. Do not write ad-hoc hex
+values in a figure script.
+
+### 6.2 Dense scatter
+
+| Semantic role | Fill | Edge | Marker area | Fill/stroke opacity |
+|---|---|---|---:|---:|
+| Down / first group | `#AFDAF5` | `#5B9BD5` | 16, 10, or 4 pt^2 | 0.85 / 0.70 / 0.45 |
+| Up / second group | `#FCF0C4` | `#EED243` | 16, 10, or 4 pt^2 | 0.85 / 0.70 / 0.45 |
+| Third group | `#CCF7CC` | `#7FC986` | 16, 10, or 4 pt^2 | 0.85 / 0.70 / 0.45 |
+| Fourth group | `#EBD2FB` | `#B98AE0` | 16, 10, or 4 pt^2 | 0.85 / 0.70 / 0.45 |
+| Background / not significant | `#D4D4D4` | none | 4 pt^2 | 0.45 |
+| Highlighted point | `#FFB3B8` | `#C0323F` | 12-16 pt^2 | 0.85 |
+
+Rules:
+
+- Few points: use marker area about 16 pt^2.
+- Dense clouds: draw the highlighted subset at about 10 pt^2 and keep the
+  background at about 4 pt^2.
+- Use 0.25 pt edges on visible scatter markers; background clouds may omit an
+  edge to reduce file size.
+- Do not use a saturated tab10 or viridis fill for dense categories.
+- Leave at least 12% head-room beyond the outermost marker on each plotted
+  axis.
+
+### 6.3 Enrichment dot plots
+
+- Use a square panel for each dot plot.
+- Map Count linearly to dot area from **12 to 50 pt^2**.
+- Provide a three-step size legend: minimum, middle, maximum.
+- Reserve at least 12% x-axis head-room so the largest dot is never clipped.
+- Put long category labels in the left gutter and truncate only after the
+  available wrapped-line budget is exhausted; the practical limit is 30
+  characters per line.
+- Use 10-12 rows per panel when the source data support that density.
+- Combine the direction key and size legend into two compact rows aligned to
+  the right edge of the plotting area.
+
+### 6.4 Heatmaps
+
+The z-score ramp is:
+
+```text
+#5B9BD5 -> #8FBBE4 -> #C3DAEE -> #FFFFFF
+        -> #F6EFC3 -> #F3E383 -> #EED243
+```
+
+- Default range: `vmin = -1.5`, `vmax = +1.5`.
+- Compute the 98th percentile of `abs(z)`. If it is below 1.25, tighten the
+  symmetric range to that percentile, with a floor of 0.8. If it is 1.25 or
+  greater, keep +/-1.5.
+- Explicit ranges for correlation and distance matrices override the adaptive
+  z-score rule.
+- Do not draw white separators between cells. With `pcolormesh`, use
+  `edgecolors="face"`, `linewidth=0.5`, and `antialiased=False` to suppress
+  anti-aliasing seams without creating a visual grid.
+- Do not use `imshow`; it may embed a raster.
+- Rotate sample labels 90 degrees below the matrix.
+- Do **not** draw a group strip or add group names. Read groups from sample
+  name prefixes.
+- Put the horizontal colour bar directly below the sample labels, exactly as
+  wide as the matrix, with ticks below it.
+- Wrap row labels on word boundaries without truncation.
+
+## 7. Fixed geometry and annotation
+
+### 7.1 General axis furniture
+
+| Element | Value |
+|---|---:|
+| Default tick length, L-frame | 2.8 pt |
+| Default tick length, full box | 4.2 pt |
+| Tick label padding | 2 pt |
+| Error-bar cap width | 3.0 pt total (`capsize=1.5`) |
+| Error-bar thickness | 0.5 pt |
+| Default scatter diameter | 3.2 pt (`s` about 10 pt^2) |
+| Highlighted scatter area | about 26 pt^2 |
+| Reference-line dash | 2.1 pt on, 1.4 pt off |
+
+Use one of three axis skeletons:
+
+1. **L-frame:** left and bottom spines, black; bars, boxes, lines.
+2. **Full box:** all four spines; scatter, correlation, heatmap outer frame.
+3. **No frame:** no spines; grey `#555555` baseline for ranked bars.
+
+No grid is allowed by default. Ticks point outward and appear only on the
+left and bottom axes. Do not add chart titles.
+
+### 7.2 Bars
+
+All values come from `figure_gen_palette.BAR`:
+
+| Element | Fixed value |
+|---|---:|
+| Vertical bar width | **4.5 mm** |
+| Gap between neighbouring bars or groups | **1.5 mm** |
+| Gap between bars inside one group | **0.7 mm** |
+| Horizontal bar thickness | **4.5 mm** |
+| Horizontal row pitch | **6.0 mm** |
+| Reference bar-panel height | **36 mm** |
+| First/last bar to axis edge | **1.5 mm** |
+
+Use the helpers:
+
+```python
+panel_w, bar_w, offset, xlim = ft.bar_geometry(n_categories, n_series)
+centres = ft.bar_positions(category, n_series, offset)
+```
+
+The returned `offset` is half the pitch between neighbouring bars. Never
+derive bar positions with hand-written `centre +/- k` arithmetic.
+
+Grouped bar canvases must include the outermost bar in every group. Never
+compute panel width from a single bar when `n_series >= 2`.
+
+Jittered raw points on bars:
+
+- Marker area: 16 pt^2.
+- Alpha: 0.85.
+- Fill: pastel; edge: matching mid-tone, 0.5 pt.
+- Draw points at `zorder=3` and error bars at `zorder=4`.
+- Use `ft.jitter_offsets(n, bar_width, rng)`, which samples uniformly inside
+  +/-0.35 bar widths. Do not scale jitter to the category slot.
+- Bars that represent a single measurement (for example library size) do not
+  get raw points; say so in the caption.
+
+### 7.3 Boxes
+
+Boxes use the same constants as bars:
+
+| Element | Fixed value |
+|---|---:|
+| Box width | **4.5 mm** |
+| Two boxes inside a category | **0.7 mm** apart |
+| Gap between categories | **1.5 mm** |
+| First/last box to axis edge | **1.5 mm** |
+
+Use `ft.box_geometry(n_categories, n_series)`. A small-multiple grid gives
+each cell the height required by its row count; do not compress boxes to fit
+an arbitrary canvas.
+
+### 7.4 Significance annotations
+
+- Draw a plain horizontal rule, 0.5 pt, with no end stubs.
+- Span exactly the two bars or groups used for that comparison.
+- Place the rule above the tallest drawn element it crosses: bar top, error
+  cap, or topmost jittered marker edge.
+- Clearance from the tallest element to the rule is
+  `SIG["rule_gap_mm"] = 1.6 mm`.
+- Clearance from the rule to the rendered asterisk ink is
+  `SIG["star_gap_mm"] = 0.6 mm`.
+- Stack multiple comparisons with `ft.place_rules(...)` and
+  `ft.stack_rules(...)`; never use `base + step * i`.
+- Use Arial's normal `*` glyph. Do not switch to Symbol font.
+- Put the symbol-to-p-value mapping in the caption.
+
+Valid alternatives to stars are direct values such as `RR 2.16` and an
+italic `p < 1e-10`, but use one convention consistently within a batch.
+
+### 7.5 Ranked bars
+
+- Use 4.5 mm bar thickness and 6.0 mm row pitch.
+- Use no left spine and a grey `#555555` bottom baseline.
+- Fill encodes direction; edge encodes significance:
+  - Black edge: FDR < 0.05.
+  - Grey edge `#9A9A9A`: FDR >= 0.05.
+- Do not grey out every non-significant bar; that destroys the direction
+  encoding.
+- Put value labels at the outer end of the bar in `#555555`.
+
+### 7.6 Captions and keys
+
+- Every delivered figure must be interpretable without the manuscript
+  caption.
+- Reserve the caption band before placing axes, using
+  `ft.caption_band_mm(text)`.
+- Use `ft.caption(...)`; it measures rendered width and raises rather than
+  letting text run outside the canvas.
+- Put an 8 pt caption at the lower edge, usually in `#555555`.
+- Put a legend in a genuinely empty corner. If no corner is free, use a
+  right-aligned `legend_strip(...)` in the reserved bottom band.
+- A series of related panels repeats one identical caption/key; do not invent
+  a different caption per panel.
+
+## 8. Standard implementation workflow
+
+```python
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path("assets").resolve()))
+import figure_gen_template as ft
+import figure_gen_palette as fp
+
+fig = ft.new_figure(65, 65)
+ax = ft.panel(fig, 65, 65, left=13, bottom=14, width=43, height=42)
+
+# Plot here. Use fp colours and ft geometry helpers.
+
+ft.save(fig, "fig")
+```
+
+`ft.save(...)` writes:
+
+- `fig.svg` as the vector master;
+- `fig.png` as a 600 dpi preview;
+- a style-check result that must end with `result : OK`.
+
+For dense scatter:
+
+```python
+ft.save(fig, "fig", allow_opacity=True)
+```
+
+For mixed 0.25/0.5 pt strokes:
+
+```python
+ft.save(fig, "fig", stroke="0.25,0.5",
+        allow_opacity=True, check=False)
+```
+
+Then validate the original file with
+`scripts/svg_style.py check --stroke 0.25,0.5 --allow-opacity`.
+
+## 9. Automated validation
+
+Single file:
 
 ```powershell
-python svg_style.py check fig.svg            # 体检：线宽 / 字号 / 画布 / 字体 / 位图
-python svg_style.py fix   fig.svg --out fig.fixed.svg   # 需要时一键归一（改完自动复检）
+python scripts/svg_style.py check fig.svg
+python scripts/svg_style.py check dense_scatter.svg `
+  --stroke 0.25,0.5 --allow-opacity
 ```
 
-默认规则就是 **0.5 pt + {8, 10} pt**。确有例外时不用改代码，加参数即可
-（例如密集多面板允许 7 pt，或某些期刊要求 0.25 pt 细线）：
+Automatic repair:
 
 ```powershell
-python svg_style.py check fig.svg --font-sizes 7,8,10
-python svg_style.py fix   fig.svg --stroke 0.25 --font-sizes 8,10
-python svg_style.py check fig.svg --json report.json      # 机器可读报告
+python scripts/svg_style.py fix fig.svg --out fig.fixed.svg
 ```
 
-在 Illustrator / Inkscape 里交付前再确认：
-
-1. 文档尺寸 = 目标 mm，**没有** 缩放（变换面板 scale 100%）；
-2. 描边面板显示 **0.5 pt**，不是 hairline、不是 px；
-3. 选中任意文字，字号是 8 或 10 pt，字体 Arial；
-4. 没有嵌入位图、没有透明度/滤镜；
-5. 文字保持可编辑（或额外提供一份可编辑副本）。
-
----
-
-## 9. 自动检查脚本说明
-
-`scripts/svg_style.py` 不依赖第三方库，直接解析 SVG（含 `<style>` 里的 CSS 规则、`style="font: 10px 'Arial'"` 这种简写），
-按 `viewBox ÷ width(pt)` 把 user unit 换算成 pt，因此**能识破"被拉伸过的 SVG"**。
-
-实测输出（干净文件）：
-
-```
-canvas         : 240.945pt x 204.094pt  viewBox=0 0 240.945 204.094  (85.000 x 72.000 mm, 1 unit = 1.0 pt)
-strokes (pt)   : {'0.5000': 40}
-fonts (pt)     : {'8.0000': 11, '10.0000': 1}
-issues         : none
-result         : OK
-```
-
-实测输出（被拉伸到 170 mm 的文件，脚本当场识破）：
-
-```
-canvas         : 170mm x 144mm  viewBox=0 0 240.945 204.094  (170.000 x 144.000 mm, 1 unit = 2.0 pt)
-strokes (pt)   : {'1.0000': 40}
-fonts (pt)     : {'16.0000': 11, '20.0000': 1}
-issues         :
-  [warn ] canvas        1 user unit = 2.0000 pt
-  [error] stroke-width  strokes not at 0.5 pt: 1.000 pt (x40)
-  [error] font-size     text sizes outside {8, 10} pt: 16.000 pt (x11), 20.000 pt (x1)
-result         : NEEDS FIX
-```
-
-`fix` 会重算成 0.5 pt / 8–10 pt（保持画布尺寸不变），复检即 `OK`；元素数量与文字内容不变，只改样式属性。
-
-**允许一组线宽（2026-10-13）**：散点图的点描边是 0.25 pt，与轴线的 0.5 pt 混排，用
-`--stroke 0.25,0.5` 一次校验（`fix` 取逗号里的第一个值作为目标线宽）：
+Machine-readable report:
 
 ```powershell
-python svg_style.py check volcano.svg --stroke 0.25,0.5 --allow-opacity
+python scripts/svg_style.py check fig.svg --json report.json
 ```
 
-**批量自检**：`scripts/check_figures.py "<glob>"` 在一次运行里跑完三类检查——
-① 逐个文件的风格契约；② **非空**（必须有绘制元素、且至少用到一种调色板色）；
-③ **内容不越界**（所有 `path` / `rect` / `text` 必须落在画布内）。描边例外用
-`--stroke-exceptions "volcano*.svg:0.25,0.5"` 声明（内部会把描边归一成 0.5 后复检，
-并单独核对原文件的描边取值集合）。这两条曾各抓到一次真实事故：坐标轴被重复计算的标签栏
-挤出画布、色条被超长列标签顶到画布外。
+The checker parses SVG/CSS style rules and converts user units through
+`viewBox / physical width in pt`. It detects stretched SVGs, wrong stroke
+widths, disallowed font sizes, non-Arial font stacks, missing text sizes,
+embedded raster images, filters, and unexpected opacity.
 
-检查项与判定：
+Batch validation:
 
-| 检查 | 级别 |
-|---|---|
-| 画布缺 width/height 或 viewBox | error |
-| user unit ≠ 1 pt（被缩放） | warn（数值仍按换算判定） |
-| 描边 ≠ 0.5 pt、或有描边但没写 stroke-width（默认 1 user unit） | error |
-| 字号不在 {8, 10}（上下标除外） | error |
-| 字体不是 Arial 栈 | error |
-| 内嵌位图 / 滤镜 | error |
-| 透明度、文字缺字号、文字全转曲 | warn |
+```powershell
+python scripts/check_figures.py "outputs/*/figures/*.svg"
+python scripts/check_figures.py "figs/*.svg" --allow-opacity
+python scripts/check_figures.py "figs/*.svg" `
+  --stroke-exceptions "volcano*.svg:0.25,0.5" --allow-opacity
+```
 
----
+The batch checker adds three checks:
 
-## 10. 交付前清单
+1. The figure is not empty and uses at least one palette colour.
+2. Every path, rectangle, and text anchor stays inside the canvas.
+3. No literal format template such as `%+.1f` leaked into a label.
 
-> 示例与预览的额外要求：**预览/拼图必须用统一的 mm→px 比例**（现用固定 3.6 px/mm——
-> 比例太小会把同组柱之间 0.7 mm 的间隔糊掉，看上去像「柱子重叠」），
-> 不能把每张图各自缩放到相同高度——那样 210 mm 高图里的 8 pt 字会显示成 70 mm 高图的一半，
-> 看上去像"字号不对"。示例图本身也要用真实数据密度（例如 GO 面板 10–12 行），
-> 否则会因为示例太稀疏而误导后续生成。
+## 10. Delivery checklist
 
-1. SVG 的 `width/height` 带单位、`viewBox` 存在，`viewBox宽 ÷ 画布宽(pt) = 1`；
-2. `svg_style.py check` 输出 `OK`（或已知例外写在说明里）；
-3. 所有描边 0.5 pt：轴线、刻度、柱边、误差棒、虚线、图例框；
-4. 文字只有 8 pt 与 10 pt 两档（上下标 0.7×），Arial，`p` 斜体；
-5. 颜色成对使用浅底 + 深边，没有透明度、没有位图、没有滤镜；
-6. 版心比例与第 3 节一致（左右留白按表，不用自动布局）；
-7. 图内无标题、无网格、刻度朝外、统计量直接标注；
-8. 交付时同时保留源脚本（`.py`）与 SVG，便于后续改稿重出图；
-9. 整批图跑过 `scripts/check_figures.py`：无空图、无越界元素（描边例外已在命令里声明）；
-10. 标签完整：行/类目标签按词换行、不截断（除非行数用尽），换行后的**每一行**都在标签栏内。
-11. **自解释**：每张图都能单独读懂——色键（`legend_rows` / `legend_strip`）与图注（`caption()`）
-    齐全；**同一系列**的多面板图只放**一份相同的图注**，不逐面板重复。
-12. **图注宽度**：`ft.caption()` 画完后会**实测文字宽度**，超过画布可用宽度（`画布宽 − left − 0.5 mm`）
-    就直接 `ValueError`。matplotlib **不裁剪** `fig.text`：超出的字会静默跑到画布外，导出的 SVG
-    要等打开时才会发现图注被截断，所以宁可在出图时当场报错——把长句用 `\n` 拆成多行，
-    每行 ≤ 画布宽 − 4 mm（8 pt 正文约 1.3 mm/字符）。
-13. **显著性标注（横线 + 星号，2026-10-13 定稿）**：
-    - 星号按**字形墨迹**定位（`ft.sig_star` / `sig_line` / `sig_compare` 内置）：Arial 8 pt 的 `*`
-      墨迹底边在基线上方 **1.20 mm**、墨迹高 **0.86 mm**；若按 matplotlib 的 `va="bottom"`
-      （含 descent 的行框）对齐，星号会浮在横线上方约 1.9 mm，还会顶到再上一条线。
-      `SIG["star_gap_mm"] = 0.6 mm` 现在指**横线到墨迹**的真实距离（试过 0.25 mm：字与线糊在一起，
-      看着像粘连）；横线本身距"实际最高元素"由 `SIG["rule_gap_mm"] = 1.6 mm` 控制
-      （`ft.stack_rules()` 会同时用上这两个间距，互不影响；1.0 mm 贴着高须线太挤、1.6 mm 才有呼吸感）。
-    - **整套配方只调一个函数**：`ft.place_rules(comparisons, positions, tops, panel_height_mm,
-      ylim_top, marker_mm=0.8, tick_step=…)` → 返回 `(ylim_top, ys)`：净空（清过每条线跨越的每根柱，
-      含散点标记边缘）、按"星号块"叠放的层距、以及只在必要时抬高的纵轴。**ex11 / ex12 / ex19 用的就是同一个
-      函数**，不同脚本画出来的显著性标注必须一致——不要再用 `base + step * i` 手算（2026-10-13：
-      ex11/ex12 旧写法把横线放到离数据 4 mm，而 ex19 是 1.6 mm，一眼就能看出不是一套）。
-      底层零件：`ft.stack_rules(spans, floors, mm_per_unit)`（重叠的线按"墨迹高 + 2 × 0.6 mm"
-      的层距上抬，星号正好落在两条线**中间**；返回的 `top_mm` 用来抬高纵轴）与 `ft.group_clearance()`。
-    - 横线净空按**实际画出来的最高元素**算（`ft.group_clearance()`）：柱顶 / SD 须 /
-      **抖动散点顶边**（n 小时最高点常高于 mean + SD），而且是**横线跨越的每一根柱**都要清过——
-      只按被连接的两根柱算，线会从中间那根柱或它的散点中间穿过去。
-    - 星号字符用 Arial 的 `*`（U+002A）。**不要换 Symbol 字体**：Windows 的 `symbol.ttf` 没有
-      Unicode cmap（matplotlib 直接报 `Glyph 42 (*) missing from font(s) Symbol`，Illustrator 同理）；
-      想要"更大的星"就用 8 → 10 pt 的 Arial，并在图注里写明星号对应的检验与阈值。
+1. SVG has physical `width` and `height` plus a viewBox with one user unit per
+   point.
+2. `svg_style.py check` returns `result : OK`.
+3. All default strokes are 0.5 pt; only dense-scatter marker edges use 0.25 pt.
+4. Main text uses only 8 pt and 10 pt Arial; `p`, `P`, `n`, and `r` are italic.
+5. Fills and edges are paired; no ad-hoc colours.
+6. No raster image, filter, shadow, or unnecessary transparency.
+7. Canvas is final-size and uses explicit axis rectangles.
+8. No chart title, grid, or panel letters.
+9. Bars and boxes follow fixed physical geometry.
+10. Labels wrap completely and remain inside their gutters.
+11. Captions and keys are present and legible without the manuscript caption.
+12. The whole batch passes `check_figures.py` with no empty figures or
+    out-of-canvas elements.
+13. Deliver the SVG and the generating script; keep PNG only as a preview.
 
----
+## 11. Extended chart conventions
 
-## 11. 扩展图型约定（已用 figure-gen 出图验证）
+These chart types follow the same canvas, colour, typography, and vector
+contract:
 
-以下图型不在四个示例模板里，但已按同一套骨架/配色出过验收通过的图；新做同类图时照此执行。
-注意本节数值**全部是 0.5 pt / 8–10 pt 体系**，与旧版测量文档里的大数值无关。
-
-| 图型 | 骨架 | 颜色 | 关键约定 |
+| Chart | Axis skeleton | Colour | Key rules |
 |---|---|---|---|
-| 箱线 + 抖动散点 | L 形 | 双色调（箱体浅色、描边深色） | 中位线与须线 **0.5 pt**（黑色）；抖动点 `s≈4`、`alpha≈0.55`（属于"密集散点可用透明度"的例外）；p 值直接标注在分组上方，**相邻标注分两行交错**，避免互相压字 |
-| 折线 / 时间序列（带误差带） | L 形 | 双色调 | 线宽 **0.5 pt**；误差带直接用**预混浅色填充**（`PAIRS[...]["fill"]`，`linewidth=0`），不靠透明度；少点标记 `s≈16`；曲线末端直接写组名，替代图例 |
-| Forest plot（效应量 + CI） | 只留底部轴 | 双色调 | 点 `s≈16` + 0.5 pt CI 须（`capsize=1.5`）；0 处黑色虚线参考线；类别名放左侧留白；**右侧数值列**用 `#555555`，格式 `估计值 [下限, 上限]`；顶部两侧写 "favours A / favours B" |
-| 生存曲线（KM） | L 形 | 双色调 | 阶梯线 `where="post"`、0.5 pt；删失点用 `marker="|"`、`markersize≈3.2`、0.5 pt；log-rank 的 `p` 用 10 pt 直接标注；**风险人数表**放在轴下（8 pt，数字列对齐 x 轴刻度位置），图例用 `legend_strip` 右对齐 |
-| 相关矩阵 | 方框 | 与 z-score 热图**同一支蓝-白-黄色带** | `vmin/vmax = ±1`；**单元格之间不画分隔线**（`edgecolors="face"` 消接缝）；**水平色条在矩阵正下方、与矩阵等宽**，标签写 `Spearman r`；行列标签 8 pt，列标签旋转 90° |
-| 堆叠柱（组成/占比） | L 形 | 四色淡色系（蓝/黄/绿/紫） | 柱宽 0.62；**段间用 0.5 pt 白线分隔**（不是 1 pt）；占比 ≥12 % 的段内直接写数值（8 pt）；图例用 `legend_strip` 右对齐，标签控制在 ≤6 字以免超出画布 |
-| 点图 / 富集图 | L 形 | 淡色系 | 见 6.1：正方形面板、标签 ≤30 字符、点面积 12–50 pt²、3 档尺寸图例、x 上限留 12 % 余量 |
-| 饼图 / 环形图 | 无框 | 双色调或淡色系 | 扇区之间 0.5 pt 白色分隔；占比写在扇区外侧并加 0.5 pt 引线；类别 ≤5 个，超出改用堆叠柱 |
-| 网络 / 通路图 | 无框 | 灰底 + 语义色 | 节点圆 + 0.5 pt 白描边；只标关键节点（8 pt）；边线 0.5 pt、浅灰；图例用 `legend_strip` |
-| 全细胞通路概览（cell map） | 无框（自绘细胞轮廓） | 灰底区室 + 语义色卡片 | 一个通路一张卡片，放在它作用的区室托盘里；**填充 = 方向**（蓝 = 第一组 / 正 NES，magenta = 第二组）、**描边 = 显著性**（黑 = FDR < 0.05 / 灰 ≥ 0.05，同第 8 条），不再新增颜色；卡片里写 `NES +x.xx`；区室**只用文字标题**（不画细胞器图标、不画刷状缘短线）；托盘高 = 标题 + 行数 × 卡片高，**左右两列按行数配平到完全等高**（不足一行的末行居中），不留空洞；两行色键 + 图注放细胞轮廓**外**的底部带；画布随内容（典型 178 × 178 mm），模板见 `assets/examples/ex20_cell_pathway_map.py` |
-| 密度 / 分布曲线 | L 形 | 双色调 | 曲线 0.5 pt；填充用预混浅色（不用 alpha）；不使用黑色直方图边框 |
+| Box + jitter | L-frame | Duo-tone | 0.5 pt median/whiskers; jittered points `s=4`, `alpha=0.55`; stagger adjacent p-value labels |
+| Line / time course | L-frame | Duo-tone | 0.5 pt line; pre-mixed pale CI band with `linewidth=0`; marker `s` about 16; direct labels at endpoints |
+| Forest plot | Bottom axis only | Duo-tone | Point `s` about 16 with 0.5 pt CI whiskers; dashed zero line; category labels left; value column right in `#555555` |
+| Kaplan-Meier | L-frame | Duo-tone | Post-step curve, 0.5 pt; censor ticks as `marker="|"`; log-rank p at 10 pt; three-line risk table below the axis |
+| Correlation matrix | Full box | Blue-white-yellow heatmap ramp | `vmin/vmax = +/-1`; no separators; horizontal colour bar same width as matrix; `Spearman r` label |
+| Stacked composition | L-frame | Four pastel colours | Fixed physical bar width; 0.5 pt white separators; label segments >=12% directly |
+| Dot / enrichment plot | L-frame | Pastel family | See section 6.3 |
+| Pie / doughnut | No frame | Duo-tone or pastel | 0.5 pt white separators; direct labels with 0.5 pt leaders; use stacked bars above five categories |
+| Network / pathway | No frame | Grey background plus semantic colours | 0.5 pt node outline and edges; label only key nodes; two-row key |
+| Whole-cell pathway map | No frame, custom cell outline | Grey trays plus semantic cards | Fill = direction, edge = significance; text-only compartment titles; balanced equal-height columns; key and caption outside cell |
+| Density / distribution | L-frame | Duo-tone | 0.5 pt curve; pre-mixed pale fill; no black histogram frame |
 
-**多面板与标注的通用约束**（这几条最容易在不同批次间漂移）：
+Do not use 3D charts, ridge plots, or dual y-axes in the house style. Split
+the comparison into separate 2D panels instead.
 
-1. 一张图只用一套配色体系；跨面板保持"同一语义同一颜色"。
-2. 数值/统计量优先直接标注；图例只在条目 ≥4 或颜色语义需要解释时使用，且用 `legend_strip` 右对齐。
-3. **任何图都不加面板字母**（a、b、c 全部去掉，作为硬规则）：面板靠**轴标题、配色语义和位置**区分；
-   多面板图不要在角落留出给字母的空白位。
-4. 任何新图型出图后必须跑 `svg_style.py check`（密集散点加 `--allow-opacity`）并留下 `result : OK`。
-5. **图例位置按布局选择空白角**：先看数据占据哪些区域，再把图例放进真正空闲的角
-   （例如生存曲线从左上往右下衰减 → 图例放**右上角**；火山图两端高中间低 → 放左上或右上）。
-   图例**绝不能压到坐标轴、刻度标签或数据点**；只有当图内确实没有空位时才退回底部图注条
-   （`legend_strip`，右对齐到绘图区右缘）。
-6. **轴下的数据表（风险人数、分组计数等）画成三线表**：顶线 / 表头线 / 底线，全部 0.5 pt，
-   横线长度**严格等于绘图区宽度**；列位置锁定到 x 轴刻度
-   （用 `ax.get_xaxis_transform()`：x 取数据坐标、y 取轴分数），**不得超出横轴范围**；
-   行标签（如 `Ctrl` / `Mut`、`No. at risk`）放在左侧留白里，右对齐。
-   **行距必须严格统一**：设行距为 `p`，则"线→相邻文字中心 = p/2、线→线 = 1p（表头行）或 2p（数据行）"，
-   即三条线的位置为 `y_top`、`y_top - p`、`y_top - 3p`，文字中心在 `y_top - p/2`、`y_top - 1.5p`、`y_top - 2.5p`。
-   表格要**紧凑**：`p ≈ 3.5–4 mm`（约 0.09–0.11 轴分数），整套表高不超过 4 行。
-   **每列数字都居中在刻度上**（不要给首末列改成左/右对齐）；为了让居中的首末列不探出三线端点，
-   x 轴两端各留 **5–8 % 的留白**（首末刻度内缩），三线按**绘图区全宽**绘制，
-   即"线宽 = 绘图区宽度 ⊃ 刻度范围"，这样线能包住居中文字、表格也不越出坐标轴范围。
-7. **双侧对比图（forest、镜像柱、左右对照）的顶部说明文字**：x 轴取**对称区间**（`[-L, +L]`），
-   两侧文字分别放在 `-L/2` 与 `+L/2`（数据坐标 + `get_xaxis_transform`，`ha="center"`），
-   这样两条说明**以中央参考线为对称轴、各自在本侧居中**；不要用画布比例手摆位置。
-8. **排行条 / 富集总览的显著性写在描边上**（2026-10-13）：填充色只表达方向
-   （蓝 = 第一组 / 正 NES，第二色 = 第二组 / 负 NES），描边颜色表达显著性——
-   **黑边 = FDR < 0.05，灰边 （`#9A9A9A`）= FDR ≥ 0.05**，图例用两行分别说明。
-   不要"不显著就整条涂灰"：某些分析的所有条目都可能 FDR ≥ 0.05，那样整张图会变成一片灰、
-   方向信息全部丢失。
-9. **堆叠计数条（方向计数）的数字放在条形末端外侧**（2026-10-13）：不在色块内部写数字
-   （窄段会互相压字），而是标一个紧凑标签 `10 day / 1 month / n.s.`（如 `28/37/62`），
-   顺序与图例一致；横轴右端按最长标签预留约 1/3 余量（`xlim` 上限 = 最大值 × 1.3）。
-   纵向版本同规则：标签居中放在柱顶上方，轴上限加约 16 %。
-10. **每个色块都有填充 + 同色系描边**（2026-10-13）：堆叠柱的每一段（含灰色段）、柱、箱体、
-   图例色块、热图分组条都成对描边；唯一的例外是密集背景云（火山/MA/离散度，成千上万个点，
-   描边会让文件膨胀数倍）。
-11. **自解释图注**（2026-10-13）：单张图必须自带读者能读懂的色键或图注，不能依赖正文图注——
-    **同一系列**的多面板图（一个 program 的模块网格、一个基因集的逐基因条图）只放**一份相同
-    的图注**，不逐面板重复；逐基因的成系列单图则在每张图里放同一句话/同一个色键。
-    图注统一放在画布最下沿（左 2 mm、底 1.4 mm，8 pt `#555555`），绘制前先把
-    `figure_gen_template.caption_band_mm(text)` 加进画布底部边距，这样图注永远不会压到色条刻度或
-    轴标题；色键（`legend_rows`）放在图注上方的空角或右对齐位置。交付时可用
-    `scripts/check_figures.py` 的自解释规则表逐图核对（见 §9）。
+### 11.1 Multi-panel rules
+
+1. Use one palette system per figure and one semantic colour mapping across
+   all panels.
+2. Prefer direct annotation. Use a legend only when four or more items require
+   explanation or the colour mapping is not obvious.
+3. Never add panel letters. Panel titles, axis titles, and position must carry
+   the interpretation.
+4. Check every new chart type with `svg_style.py check`; use
+   `--allow-opacity` only for valid dense-scatter or box-jitter panels.
+5. Put a legend in the free corner of the specific data pattern. Do not move a
+   legend onto an axis, tick label, or point.
+6. Tables below an axis use a three-line format: top, header, and bottom rules,
+   all 0.5 pt and exactly as wide as the plotting area. Lock columns to x ticks
+   and use a uniform row pitch of about 3.5-4 mm.
+7. For symmetric comparisons, use a symmetric x range `[-L, +L]` and place
+   side labels at `-L/2` and `+L/2`, centred on each side.
+8. Stacked count bars print one compact label outside the bar, not separate
+   numbers inside narrow segments. Reserve right-side head-room for the
+   longest label.
+9. Every filled component carries a fill/edge pair except dense background
+   clouds. This includes every stacked segment, box, legend swatch, and any
+   explicit strip component.
+10. A figure series uses one identical caption and key. Do not repeat
+    slightly different versions for each panel.
+11. When an existing raster is the only source, reconstruct values and
+    geometry according to `style_reference.md`; never trace it as fake vector
+    artwork.

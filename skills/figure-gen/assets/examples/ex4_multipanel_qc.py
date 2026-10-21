@@ -1,4 +1,4 @@
-"""ex4 - mixed-type panel row: bars + boxplots + line profile (170 x 55 mm).
+"""ex4 - mixed-type panel row: bars + boxplots + line profile (130 x 130 mm).
 
 Shows that different chart types in one canvas share the same furniture:
 L-frame axes, 0.5 pt strokes, 8/10 pt Arial, duo-tone fills, no grid, no title.

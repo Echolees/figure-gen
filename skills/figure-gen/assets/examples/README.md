@@ -1,74 +1,89 @@
-# figure-gen 示例（可直接运行）
+# figure-gen examples
 
-这 20 个脚本覆盖目前用到的全部图型，**每个脚本本身就是一份模板**：改数据、改轴标题即可，
-不要另起一套颜色和线宽。
+The 20 runnable scripts cover the supported figure types. Each script is a
+template: change the data and axis titles, but do not introduce a separate set
+of colours, stroke widths, or font sizes.
 
 ```powershell
 cd <skill>\assets\examples
 python ex1_scatter_panels.py
 ```
 
-脚本会把 `<name>.svg`（交付主文件）和 `<name>.png`（600 dpi 预览）写到 `out/`，
-并自动调用 `scripts/svg_style.py check`；输出末尾必须是 `result : OK`，否则脚本会直接报错退出。
+Each script writes `<name>.svg` (the master deliverable) and `<name>.png` (a
+600 dpi preview) to `out/`. It also invokes `scripts/svg_style.py check`; the
+script fails if the checker does not end with `result : OK`.
 
-| 脚本 | 画布 | 覆盖的规则 |
+## Canvas policy
+
+Start at **65 x 65 mm**. If the content does not fit, identify whether it
+overflows horizontally or vertically, keep the other side at **65 mm**, and
+extend only the overflowing dimension. Use the smallest canvas that fits and
+keep the aspect ratio within **1:2 to 2:1**.
+
+| Script | Canvas | Rules demonstrated |
 |---|---|---|
-画布规则：**65 × 65 mm 优先**；内容放不下时判断是横向还是纵向溢出，**保住另一边 = 65 mm**，
-只延伸需要的那一维并保持紧凑（长宽比 ≤ 2:1）。
+| `ex1_scatter_panels.py` | 130 x 130 (1:1) | PCA / volcano / MA row; two panels above and one centred below; low-saturation fills, opacity, and boxed axes |
+| `ex2_heatmap.py` | 65 x 118.6 (vertical overflow) | 30-row z-score heatmap; blue-white-yellow ramp from the scatter edge colours; adaptive range; seam-free cells; no group strip; horizontal colour bar matching the matrix width |
+| `ex3_dotplot.py` | 130 x 195 (vertical overflow) | Three stacked enrichment panels; long labels in the left gutter; dot area 12-50 pt^2; three-step size legend |
+| `ex4_multipanel_qc.py` | 130 x 130 (1:1) | Mixed panel row (bar + box + line), two above and one centred below |
+| `ex5_boxplot_jitter.py` | 62.3 x 65 | Box plot plus jittered points; 0.5 pt median/whisker lines; `s=4`, `alpha=0.55`; staggered p-value labels |
+| `ex6_line_ci_band.py` | 65 x 65 (1:1) | Time course with a 95% CI band; pre-mixed pale fill; direct group labels at the endpoints |
+| `ex7_forest_plot.py` | 100 x 65 (horizontal overflow) | Forest plot; dashed zero line; points with 0.5 pt CI whiskers; right-hand value column; symmetric side labels |
+| `ex8_survival_km.py` | 65 x 65 (1:1) | Kaplan-Meier curves; censoring ticks; legend in the free upper-right corner; three-line risk table locked to x ticks |
+| `ex9_correlation_matrix.py` | 65 x 65 (1:1) | Correlation matrix using the heatmap ramp; no cell separators; horizontal colour bar matching the matrix width |
+| `ex10_stacked_composition.py` | 34.5 x 65 | Four-colour stacked composition bars; 0.5 pt white separators; direct percentage labels |
+| `ex11_bar_vs_control.py` | 38.5 x 65 | Bars versus control; comparison rule spans the two actual bars; centred star via `sig_compare` |
+| `ex12_bar_pairwise.py` | 40.5 x 65 | Selected pairwise comparisons; comparison rules stacked at even heights |
+| `ex13_bar_ranked.py` | 56 x 65 | Ranked horizontal bars plus a significance column; 4.5 mm bar thickness and 6.0 mm row pitch |
+| `ex14_ranked_significance_outline.py` | 74.9 x 81.5 | Ranked bars: fill encodes direction, edge encodes significance (black FDR < 0.05; grey FDR >= 0.05) |
+| `ex15_direction_counts.py` | 71.5 x 59.5 | Stacked direction counts; every segment has an edge; counts printed outside the bar as `A/B/n.s.` |
+| `ex16_bar_grid.py` | 238 x 227.1 | Small-multiple bar grid; fixed 4.5 mm bar thickness; automatic column count; wrapped titles |
+| `ex17_box_grid.py` | 110.1 x 123.2 | Small-multiple box grid; box width equals bar width; canvas follows fixed box geometry |
+| `ex18_caption_and_key.py` | 68.2 x 61.3 | Self-explanatory figure; colour key in a free corner; one-line caption reserved before axes are placed; one shared caption for a series |
+| `ex19_grouped_bar_rules.py` | 65.7 x 65 | Grouped bars with within-group comparisons; rule clearance from `group_clearance()` including jittered points; vertical stacking from `stack_rules()`; stars anchored on glyph ink |
+| `ex20_cell_pathway_map.py` | 178.4 x 177.7 (content-driven) | Whole-cell pathway overview; cell outline and compartment trays with text-only titles; pathway cards use fill for direction and edge for significance; balanced columns; two-row key and caption outside the cell |
 
-| `ex1_scatter_panels.py` | 130 × 130（1:1） | 散点三件套（PCA/火山/MA）：上二下一居中、低饱和淡色 + 透明度、方框轴 |
-| `ex2_heatmap.py` | **65 × 130（纵向溢出）** | z-score 热图（30 行）；蓝-白-黄端点取自散点描边色、±1.5 截断、同色描边去接缝、样品色条同色无分格、水平色条与矩阵等宽 |
-| `ex3_dotplot.py` | 130 × 195（纵向溢出） | 富集点图三联竖排、长标签放左侧、点面积 12–50 pt²、3 档尺寸图例 |
-| `ex4_multipanel_qc.py` | 130 × 130（1:1） | 混合类型面板（柱 + 箱线 + 折线）上二下一居中 |
-| `ex5_boxplot_jitter.py` | 65 × 65（1:1） | 箱线 + 抖动散点：0.5 pt 中位线/须线、抖动点 `s=4`+`alpha=0.55`、p 值两行交错 |
-| `ex6_line_ci_band.py` | 65 × 65（1:1） | 时间序列 + 95 % CI 带：预混浅色填充、末端直接写组名 |
-| `ex7_forest_plot.py` | **100 × 65（横向溢出）** | Forest plot：0 处虚线、点 + 0.5 pt CI 须、右侧数值列、两侧说明对称居中 |
-| `ex8_survival_km.py` | 65 × 65（1:1） | KM 生存曲线：阶梯线 + 删失竖线、图例在右上空位、轴下三线表锁定刻度 |
-| `ex9_correlation_matrix.py` | 65 × 65（1:1） | 相关矩阵：与热图同一色带、无单元格分隔、水平色条与矩阵等宽 |
-| `ex10_stacked_composition.py` | 65 × 65（1:1） | 堆叠组成柱：四色淡色系、段间 0.5 pt 白线、占比直接标注 |
-| `ex11_bar_vs_control.py` | 38.5 × 65 | 柱状：每个处理组与对照比较，**横线跨被比较的两根柱**、星号居中（`sig_compare`） |
-| `ex12_bar_pairwise.py` | 40.5 × 65 | 柱状：选定的成对比较，横线按等差高度堆叠 |
-| `ex13_bar_ranked.py` | 56 × 65 | 排行横条 + 右侧星号列（横条厚 4.5 mm、节距 6.0 mm） |
-| `ex14_ranked_significance_outline.py` | 75 × 82 | 排行条：填充 = 方向、**描边 = 显著性**（黑边 FDR<0.05 / 灰边 ≥0.05） |
-| `ex15_direction_counts.py` | 71.5 × 59.5 | 堆叠方向计数：每段都描边，计数写成条形外侧的 `A/B/n.s.` |
-| `ex16_bar_grid.py` | 238 × 227 | 条形小多图网格：柱厚恒定 4.5 mm、列数自动选择、标题折行 |
-| `ex17_box_grid.py` | 110 × 123 | 箱线小多图网格：箱宽 = 柱宽 4.5 mm、画布随箱体压缩 |
-| `ex18_caption_and_key.py` | 68 × 61 | 自解释图：角上色键放数据空角 + 底部一行图注（先占边距再画轴）；系列图共用同一句图注 |
-| `ex19_grouped_bar_rules.py` | 66 × 65 | 分组柱 + 组内两两比较：横线只跨被比较的两根柱，净空用 `group_clearance()`（含抖动散点），层距用 `stack_rules()`，星号按墨迹贴线 |
-| `ex20_cell_pathway_map.py` | 178.4 × 177.7（随内容） | 全细胞通路概览：细胞轮廓 + 区室托盘（只用文字标题，不画图标/刷状缘短线）+ 通路卡片（**填充 = 方向、描边 = 显著性**）、左右两列等高、色键两行 + 图注放细胞外 |
+## Data source
 
-## 数据来源规则
+1. Rebuild figures from source data (`*.csv`, `*.tsv`, exported RDS, or the
+   equivalent). Do not trace points or lines from an old PNG.
+2. When only a raster exists, use
+   [`references/style_reference.md`](../../references/style_reference.md) to
+   recover proportions and text scale, then re-plot from numbers. State that
+   the data were recovered by pixel measurement.
+3. Keep one semantic colour mapping across a batch. Import
+   `figure_gen_palette` instead of hard-coding hex values in one script.
 
-1. **优先读原始数据**（`*.csv` / `*.tsv` / 导出的 rds），用数据重画，不要从旧 PNG 里描点描线。
-2. 只有位图、没有数据时：先用 `references/style_reference.md` 里的方法量出比例与字号，
-   再按同样版式重建，并在交付说明里注明"数据来自像素测量"。
-3. 一批图共用同一套颜色语义（蓝 = 10D / 下调，黄 = 1M / 上调，灰 = 不显著），
-   跨图统一 import `figure_gen_palette`，不要在单个脚本里写死 hex。
+## After changing constants
 
-## 改了常量之后
+After changing any colour or geometry constant in
+`assets/figure_gen_palette.py`, rerun every example and refresh
+`assets/previews/`, including `figure_gen_examples.png`.
 
-`assets/figure_gen_palette.py` 里任何颜色/尺寸常量变动后，重跑全部示例并刷新
-`assets/previews/`（含总览 `figure_gen_examples.png`），保证模板与规范始终一致。
+Refresh previews with:
 
-刷新预览用：`python make_previews.py` —— 它按**统一的 3.6 px/mm**重采样所有示例，
-所以拼图里各图的字号、点径大小比例是真实的（各自缩放到等高会制造"字号不对"的错觉）。
+```powershell
+python make_previews.py
+```
 
-## 示例本身的硬性要求（避免误导后续生成）
+The contact sheet uses a common **3.6 px/mm** scale so apparent font and
+marker sizes remain comparable across canvases. Do not scale every example to
+the same height.
 
-1. **柱宽**：成对柱 0.40（偏移 ±0.20，合计占槽宽 0.80），单系列柱 0.62–0.70；
-   绘图区按"近正方形"给，不要摊在过宽的槽里。
-2. **点图**：每块面板 10–12 行（真实数据密度），点面积 12–50 pt²，类别标签截断到 ≤30 字符，
-   配 3 档尺寸图例。
-3. **字号**：刻度/图例/注释/数值标签 8 pt，轴标题与关键标注 10 pt；
-   示例必须展现"8/10 两档"的真实观感。
-4. **示例必须是风格样板**，不是示意稿：任何与 `references/svg_spec.md` 冲突的地方都要先改示例，
-   再让后续图跟着学。
-5. **画布：65 × 65 优先**；放不下时保住一边 = 65 mm，只延伸溢出的一维（如 65 × 130、100 × 65），
-   取刚好放得下的最小尺寸，长宽比不超过 2:1；多面板按 130 / 195 递进；整细胞概览类（ex20）
-   的画布随内容（约 180 × 180），不套 65 mm 规则。
-6. **任何图都不加面板字母**（a、b、c）：靠轴标题、配色语义和位置区分面板。
+## Requirements for the examples
 
-## 历史
-
-原 `ex1_grouped_bars` / `ex2_ranked_bars` 两个示例因柱宽偏细（0.34 槽宽）被删除，
-其余示例顺次重编号为 ex1–ex4；柱状类图请直接参照 `references/svg_spec.md` 第 7 节的柱宽规定。
+1. **Bar geometry:** use `ft.bar_geometry()`, `ft.hbar_geometry()`, or
+   `ft.box_geometry()`. Never hard-code data-unit bar widths or shrink fixed
+   geometry to force a canvas fit.
+2. **Dot plots:** use 10-12 rows per panel, a 12-50 pt^2 area range, labels no
+   longer than 30 characters, and a three-step size legend.
+3. **Typography:** ticks, legends, notes, and value labels use 8 pt; axis
+   titles and key annotations use 10 pt.
+4. **Examples are style masters:** if an example conflicts with
+   [`references/svg_spec.md`](../../references/svg_spec.md), fix the example
+   before using it as a template.
+5. **Canvas:** start at 65 x 65 mm. Preserve one 65 mm side when the content
+   overflows, and use a content-driven canvas only for special cases such as
+   the whole-cell overview.
+6. **No panel letters:** distinguish panels by axis titles, semantic colours,
+   and position. Do not reserve a corner for `a`, `b`, or `c`.

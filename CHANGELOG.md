@@ -1,260 +1,33 @@
 # Changelog
 
-## 2026-10-20（第七轮）— 新图型：全细胞通路概览（cell map）
+All notable changes to figure-gen are documented here.
 
-"能不能像 iPathway 那样，一张图看完整细胞里主要通路的整体变化"——可以，本轮把它做成可复用图型，
-新增示例 **`assets/examples/ex20_cell_pathway_map.py`**（178.4 × 177.7 mm，21 张通路卡 / 8 个区室）。
+## 2026-10-21
 
-- **编码沿用既有语义，不新增颜色**：卡片**填充 = 方向**（蓝 = 第一组 / 正 NES，magenta = 第二组）、
-  **描边 = 显著性**（黑 = FDR < 0.05，灰 ≥ 0.05）——与排行条（§11 第 8 条）完全同一套，
-  所以同一批图里"蓝/magenta/黑边/灰边"的含义不漂移；卡内右下写 `NES +x.xx`。
-- **区室托盘**：灰色圆角托板 + 纯文字标题，**不画细胞器图标、不画刷状缘短线**（2026-10-20 评审：
-  这些小装饰抢了卡片的视觉重量，读者看的是通路不是图标）；托盘高 = 标题 + 行数 × 卡片高 + 间距，
-  画布由内容反推，**不四舍五入**。
-- **左右两列必须等高**：第一版左列比右列矮 26 mm，细胞里留出一块空洞；现在按"列内行数配平"
-  排布（左：胞质 2 行 + 内质网 1 行 + 高尔基 1 行 = 右：线粒体 2 行 + 核 1 行 + 溶酶体 1 行），
-  两列底部严格齐平。不足一行的末行**居中**，不左对齐。
-- **自解释**：两行色键 + 一句图注放在细胞轮廓**外**的底部带（细胞内不写图例），
-  与 §11 第 11 条一致；键与图注的底部带在画布边距里先预留。
-- 同步更新：`references/svg_spec.md` §11 新增"全细胞通路概览（cell map）"行、
-  `assets/examples/README.md`（19 → 20 个脚本 + 新行 + 画布例外）、`SKILL.md` 模板表
-  （顺带补上一直漏掉的 ex18 行）、`assets/examples/make_previews.py` 与 `assets/previews/`
-  （总览拼图 1409 × 3796）。
-- 校验：`python assets/examples/ex20_cell_pathway_map.py` →
-  `strokes {'0.5000': 38}`，`fonts {'8.0000': 51, '10.0000': 9}`，`result : OK`。
+- Translated the skill documentation, example guide, palette comments, style
+  comments, and repository README into English.
+- Removed legacy product naming and all remaining local-path or historical
+  measurement references.
+- Removed trial narratives from maintained skill files and kept only current
+  operational rules.
+- Reconciled contradictions around canvas sizing, 0.25 pt scatter edges,
+  heatmap group strips, and bar geometry.
+- Kept the runtime behavior and figure geometry unchanged; this release is a
+  documentation and metadata cleanup.
+- Revalidated all 20 example SVGs and the skill structure.
 
-## 2026-10-13（第六轮）— 散点抖动最终定稿：±0.35 柱宽、均匀分布
+## 2026-10-20
 
-三轮打磨后的最终规则（评审原话："点的质心要在柱宽范围内抖动就可以了"）：
+- Added the whole-cell pathway map template (`ex20_cell_pathway_map.py`).
+- Added explicit rules for compartment trays, balanced columns, text-only
+  compartment titles, direction/significance encoding, and external captions.
+- Refreshed previews and example documentation for 20 templates.
 
-- `ft.jitter_offsets(size, bar_width, rng)`：在 **±0.35 柱宽**内**均匀**取偏移。点的**质心留在柱内**
-  （实测最大偏移 1.57 mm vs 柱半宽 2.25 mm），同时铺满整条允许带，不再"挤在中间"。
-- 两个**反向**的坑都发生在 2026-10-13，一起记下来：
-  - 按**槽宽**取抖动（旧写法"0.11 槽宽"）：三系列一组槽宽 16.4 mm、柱宽只有 4.5 mm，
-    约 13 % 的点飘到柱外；
-  - 按**正态**取且 σ 很小（σ = 0.055 柱宽、clamp ±0.30）：3 个重复里 2/3 落在柱心十分之一宽度内，
-    观感是"全都挤在中间"。
-- `SKILL.md` 规则 10c 与 `svg_spec.md` 的"柱上散点"段同步改写为这一最终口径。
+## 2026-10-13
 
-## 2026-10-13（第五轮）— 散点抖动按"柱宽"缩放：`jitter_offsets()`
-
-评审发现柱状图上有些散点**飘到柱子外面**。根因：抖动一直按**类别槽**取（旧规范写"0.11 槽宽"），
-而分组柱的槽宽（三系列 = 16.4 mm）远大于柱宽（4.5 mm）——σ 折合 0.98 mm，标记边缘超过 1.45 mm
-就出柱，约 **13 %** 的点在柱外。
-
-- 新增 **`ft.jitter_offsets(size, bar_width, rng)`**：σ = **0.055 柱宽**，并硬夹在 **±0.30 柱宽**内
-  （0.30 + 0.8 mm 标记半径 / 4.5 mm = 0.48 < 0.5，标记边缘永远留在柱内）。
-  2000 次抽样实测：最大偏移 0.97–1.17 mm，加标记半径后 1.77–1.97 mm < 2.25 mm（柱半宽）。
-- ex11 / ex12 / ex19 改用该函数；`SKILL.md` 规则 10c 与 `svg_spec.md` 的"柱上散点"段同步改写，
-  明确写"**按柱宽、不要按槽宽**，不要再用 0.11 槽宽"。
-
-## 2026-10-13（第四轮）— 显著性横线的"一套逻辑"：`place_rules()`
-
-评审指出：ex11 / ex12 的星号横线还是老的 `base + step * i` 手算写法——横线离数据约 4 mm、
-叠放层距也是 4 mm，而 ex19 用的是 1.6 mm / 2.06 mm；同一套技能里出现两种长相。
-
-- 新增 **`ft.place_rules(comparisons, positions, tops, panel_height_mm, ylim_top,
-  marker_mm=..., tick_step=...)`**：一次完成"净空 → 叠放 → 抬轴"，返回 `(ylim_top, ys)`。
-  净空按每条线**跨越的每根柱**算（柱顶 / SD 须 / 最高抖动散点 + 散点标记半径）；
-  层距 = 星号墨迹高 + 2 × `SIG["star_pad_mm"]`；轴只在必要时按 `tick_step` 抬一档。
-- ex11 / ex12 改用它（数据顶取 `max(mean + SD, 最高散点)`），ex19 也换成同一函数 ——
-  三个示例现在共用同一条代码路径。实测：星号墨迹距横线 0.51–0.55 mm、横线距数据 ≈1.6 mm、
-  叠放层距 2.03–2.08 mm；画布尺寸不变（38.5 / 40.5 / 65.7 × 65 mm）。
-- 文档：`SKILL.md` 规则 10d 与 `svg_spec.md` 第 13 条都写明"整套配方只调 `place_rules()`，
-  不要再用 `base + step * i` 手算"。
-
-## 2026-10-13（第三轮）— 标注间距、ex19 柱距 bug、示例文字中性化、预览比例
-
-### 1. 显著性标注的两个间距（星号 ↔ 横线、横线 ↔ 数据）
-
-- `SIG["star_gap_mm"]` 0.25 → **0.6 mm**：0.25 mm 时星号和横线糊在一起（评审："贴的太近"）；
-- `SIG["rule_gap_mm"]` 1.0 → **1.6 mm**：横线距"横线跨越的最高绘制元素"（柱顶 / SD 须 / 抖动散点顶边），
-  1.0 mm 贴着高须线太挤；
-- `SIG["star_pad_mm"]` 0.65 → **0.6 mm**：叠放时星号上下等间距，层距 = 墨迹高 0.86 + 2 × 0.6 = **2.06 mm**；
-- **`stack_rules()` 原先把"星号间距"当成"横线净空"用**（示例里横线只高出数据 0.25 mm，评审："离误差线最上端太近"）——
-  现在两个量彻底拆开：`stack_rules(..., gap_mm=None, rule_gap_mm=None)` 分别取 `SIG["star_gap_mm"]` 与
-  `SIG["rule_gap_mm"]`。
-- ex19 实测（600 dpi 渲染）：横线 ↔ 数据 1.44–1.57 mm、星号墨迹 ↔ 横线 0.51–0.55 mm、叠放层距 2.03 mm。
-
-### 2. ex19 的柱子互相压了 1.9 mm（新示例当天就踩到自己人的坑）
-
-`bar_geometry()` 返回的第三个数是**半节距** `offset`——`x ± offset` 只对两根柱成立。ex19 把它当成整节距，
-写成 `x + i * offset`，于是三根 4.5 mm 宽的柱按 **2.6 mm** 节距排、互相压进 1.9 mm，预览拼图里一眼就是"柱子重叠"。
-
-- 新增 **`ft.bar_positions(centre, n_series, offset)`**：一次给出一个类别里每根柱的中心
-  （`centre + (i − (n−1)/2) × 2 × offset`），示例一律改用它；
-- `bar_geometry()` 的 docstring 明确写出"`offset` 是半个节距"，并点名 ex19 这次事故；
-- ex19 实测（SVG 坐标）：柱宽 **4.50 mm**、节距 **5.20 mm**、间隔 **0.70 mm**，与房屋常量一致。
-
-### 3. 示例文字全部中性化（图内不带任何真实信息）
-
-- ex19：`Duodenum / Jejunum / Liver` → `Series A/B/C`；`10 day / 1 month / 1 year` → `Group 1/2/3`；
-  `relative mRNA` → `Value (a.u.)`；
-- ex15：`Acid hydrolases / Membrane proteins / …` → `Module 1..6`；
-- ex16：`Brush border digestion … / FXR-FGF15 axis …` → `Placeholder module title …`
-  （保留折行演示需要的长度差异）；
-- ex17：`Cholesterol synthesis - late / Sterol efflux / …` → `Category 1..9`；`10 day / 1 month` →
-  `Group A / Group B`；`module score` → `score (a.u.)`；
-- ex18：`Sterol efflux / Bile acid export / …` → `Item 1..6`；图注因画布变窄而拆成两行——正是 `caption()`
-  新的宽度守卫当场抓出来的；
-- ex12：`KO 1 / KO 2 / DKO` → `T1 / T2 / T3`。
-- 画布随之变化：ex15 87 → 71.5 mm 宽；ex18 94 × 58 → 68 × 61 mm（`make_previews.py` 的 `CANVAS_MM`
-  与两处 README 表已同步）。
-
-### 4. 预览比例 2.6 → 3.6 px/mm
-
-同组柱之间 0.7 mm 的间隔在 2.6 px/mm 下只剩 1.8 px，LANCZOS 缩放后会被抹平（看上去像柱子连成一片）。
-现在统一 **3.6 px/mm**（0.7 mm = 2.5 px），总览拼图 1409 × 3114 px ≈ 745 KB。规则不变：
-**整张拼图只有一个 mm→px 比例**（不能逐图缩放到等高）。
-
-## 2026-10-13（第二轮）— 显著性标注的墨迹定位、分组柱几何修正
-
-本轮修订来自一套小鼠 qPCR 图（8 基因 × 3 组织 × 3 月龄，逐基因 8 张 + 合版 1 张）的四轮评审，
-每条都对应一个真实踩过的坑。
-
-### 1. `bar_geometry()` 分组柱的面板宽度少算了（真 bug）
-
-`figure_gen_template.bar_geometry(n_categories, n_series)` 原先用**单根柱**的半宽做两端留白，
-n_series ≥ 2 时每边都少算 `(n_series − 1) / 2 × 柱距`：1 类别 × 2 系列应是 **12.7 mm**（与
-`box_geometry()` 的箱体常量一致），修正前只有 7.5 mm，1 类别 × 3 系列的面板更是少了约 16 mm，
-最外侧那组柱会画到坐标轴外。现在两端按"每组最外侧柱的边缘"算，两处几何完全一致；
-组内第 i 根柱的中心 = `类别 + (i − (n_series − 1) / 2) × 2 × offset`。单系列行为不变
-（5 类别仍是 31.5 mm），所以 ex4/ex11/ex12 的版面没有变化。
-
-### 2. 星号按**字形墨迹**定位，不再按字体行框
-
-- Arial 8 pt 的 `*` 墨迹底边在基线上方 **1.20 mm**、墨迹高 **0.86 mm**；matplotlib 的
-  `va="bottom"` 贴的是 descent 行框，于是"间距 0.5 mm"实际渲染成约 **1.9 mm**，星号浮在
-  横线上方；再叠上 3 mm 层距，它又几乎顶到上面那条横线（评审里连续两轮指出）。
-- 现在 `sig_star` / `sig_line` / `sig_compare` 用 `TextPath` 量出墨迹、按 `va="baseline"`
-  摆放：`SIG["star_gap_mm"] = 0.25 mm` 指的是**肉眼看到的**"横线 → 星号墨迹"距离。
-- 新增 `star_ink()` / `star_headroom_mm()`。导出图实测：星号墨迹距自己的横线 0.13–0.30 mm，
-  星号墨迹顶边距上面那条横线 0.85–1.0 mm（叠放后正好居中）。
-
-### 3. 横线净空与叠放：新增 `group_clearance()` / `stack_rules()`
-
-- 净空必须按**实际画出来的最高元素**算：柱顶 / SD 须 / **抖动散点的顶边**（n 小时最高点
-  常高于 mean + SD），而且**横线跨越的每一根柱**都要清过——只算被连接的那两根，
-  线会从中间那根柱或它的散点里穿过去（评审第三轮指出）。
-- `stack_rules(spans, floors, mm_per_unit)` 把互相重叠的横线按"墨迹高 + 2 × `SIG["star_pad_mm"]`"
-  的层距逐条上抬，星号正好落在两条线**中间**；返回的 `top_mm` 直接拿来抬高 `ylim`。
-- 新示例 **`ex19_grouped_bar_rules.py`**（65.7 × 65 mm）把这套流程固化成模板：
-  3 个龄期 × 3 根组织柱 + 组内两两比较。
-
-### 4. `caption()` 会实测宽度并当场报错
-
-matplotlib **不裁剪** `fig.text`：图注太长会静默画到画布外，导出的 SVG 在编辑器里看着正常，
-打开才会发现被截断（本轮踩了两次，`check_figures.py` 只看锚点所以抓不到）。现在 `caption()`
-画完立刻量渲染宽度，超出 `画布宽 − left − 0.5 mm` 就 `ValueError`，并提示用 `\n` 拆行。
-
-### 5. 文档与字体约定
-
-- `references/svg_spec.md` 交付清单新增第 12 条（图注宽度）与第 13 条（显著性标注：墨迹定位、
-  叠放层距、净空口径、字体），柱几何一节补上分组柱修正。
-- `SKILL.md` 规则 10 / 10d / 17 同步更新，模板表新增 ex19。
-- 星号只用 Arial 的 `*`（U+002A）：**不要换 Symbol 字体**——Windows 的 `symbol.ttf` 没有
-  Unicode cmap，matplotlib 会直接报 `Glyph 42 (*) missing from font(s) Symbol`，
-  Illustrator 这类 Unicode 引擎同样取不到字形；想要更大的星就用 8 → 10 pt 的 Arial。
-- 示例总数 18 → **19**：`assets/previews/` 与总览 `figure_gen_examples.png` 已按新模板重新生成，
-  19 张 SVG 全部通过 `check_figures.py`。
-
-## 2026-10-13 — 一次真实论文图组（18 组 / 80 张图）打磨后的规范修订
-
-本轮修订来自对一套 RNA-seq 图组的逐张评审：先把 60 余张 ggplot 图按 figure-gen 重绘，
-再根据评审意见迭代了约 15 轮。下面每条都对应一个**真实踩过的坑**，并已写进
-`SKILL.md` / `references/svg_spec.md` / 调色板与模板。
-
-### 1. 几何：一切尺寸由内容反推，绝不压缩图元
-
-- **箱线图的箱体 = 柱的常量**（`figure_gen_palette.BOX`）：箱宽 4.5 mm、同类内两箱 0.7 mm、
-  类别间距 1.5 mm、两端留白 1.5 mm。曾经试过"2 倍柱宽"，观感太胖被否掉；
-  现在箱与柱同宽，**画布宽度由箱体几何反推**（`figure_gen_template.box_geometry()`）——
-  单类别两箱 = 12.7 mm 面板，两张图并排 = 23.9 mm。
-- **面板网格（基因级/模块级小多图）**：柱厚恒为 4.5 mm，**永远不缩放柱高去适应格子**；
-  格子高度按行数算，整幅图高度随之增长。曾用"固定格子高度 + 缩放柱厚"，结果
-  6 行的模块柱宽 5.5 mm、10 行的只有 3.4 mm，一眼就能看出不齐。
-- **列数自动选择**：多面板网格在"整幅长宽比 ≤ 2:1"的候选列数里取最接近正方形的一个，
-  避免出现 535 × 160 mm 这种被标题撑扁的画布。
-
-### 2. 文字：不允许省略号，且不许越界
-
-- 行/类目标签按词换行（最多 2–3 行），**只要还有行数就不截断**；真的超限时末行按同样宽度
-  截断（`figure_gen_template.wrap_label()`）。
-- 换行**末行也必须落在标签栏宽度内**——曾经因为末行按 2 倍宽度拼接，一行 98 mm 的长标题
-  把画布撑到 535 mm 宽。
-- 类别标签栏宽度由"最长的一行"决定（`label_mm()`），不是由整条标签决定。
-
-### 3. 颜色：取色顺序、成对描边、语义固定
-
-- 分类色按固定顺序取自调色板：**blue → magenta → green → yellow → grey**
-  （`figure_gen_palette.CATEGORICAL_ORDER`）；fill / stroke 一律取 `SERIES` / `PASTELS` 的成对值，
-  图脚本里不出现手写 hex。第二组颜色可由项目切换（本轮项目从 yellow 切到 magenta，
-  热图色带端点与样品分组色条同步切换）。
-- **每个色块都要有填充 + 同色系 0.5 pt 描边**：堆叠柱的每一段（含灰色"不显著"段）、柱、箱体、
-  图例色块、热图分组条都描边；唯一不描边的是**密集背景云**（火山/MA 的灰点、离散度图的
-  1.5 万个点），这是为控制文件体积保留的例外。
-- **显著性用描边颜色表达**：排行条（NES 类）填充 = 方向、描边 = 显著性
-  （黑边 = FDR < 0.05，灰边 = FDR ≥ 0.05）。曾经把"不显著"整条涂灰，结果某个分析
-  全部模块 FDR ≥ 0.05，整张图变成一片灰、方向信息全丢。
-
-### 4. 散点：0.25 pt 点描边
-
-- 火山图 / MA / PCA / 离散度图的**点描边为 0.25 pt**，坐标轴、虚线、柱、箱、引线、
-  点图仍是 0.5 pt。检查器新增 `--stroke 0.25,0.5`（允许一组线宽，`fix` 仍用第一个值作为目标），
-  批量脚本对这类图改用"把描边归一成 0.5 后复检 + 显式核对允许集合"的路径。
-
-### 5. 热图最终样式
-
-- 样品名竖排在**矩阵下方**；**不画分组色条、不写分组名**（分组靠样品名前缀读出）；
-  色条紧贴在样品名下方、与矩阵等宽，刻度在色条下方（不再留大空白，也不把样品名搬到顶部）。
-- **色域自适应**：默认 ±1.5；当矩阵的 |z| 98 分位 < 1.25 时收紧到该分位（下限 0.8），
-  否则整块矩阵都会落在色带中段、看不出差异（top-50 DEG 热图 |z|max 只有 1.13，
-  收紧到 ±1.1 后对比才出来）。显式传 vmin/vmax 的图（相关矩阵、距离矩阵）不受影响。
-- 窄值域相关矩阵（0.83–0.99）用 0.80–1.00 而不是 ±1，否则整片饱和。
-
-### 6. 计数与标注
-
-- 堆叠方向计数图**不在色块内部写数字**（窄段会互相压字），而是在条形末端外侧标一个紧凑标签
-  `10 day / 1 month / n.s.`（如 `28/37/62`），与图例顺序一致；横轴预留 32 % 余量。
-
-### 7. 交付前的批量自检
-
-- 新增 `scripts/check_figures.py`：在一次运行里检查**风格契约**（`svg_style.py`）、
-  **非空**（必须有绘制元素且至少用到一种调色板颜色）、**内容不越界**（所有 path / rect / text
-  必须在画布内），并支持描边例外清单。本轮它抓到了两类真实事故：坐标轴被标签栏挤出画布、
-  色条被长列标签顶到画布外。
-- `figure_gen_template.save()` 增加 `stroke=` 透传与**改名再写**的保护：目标 PNG 被看图程序占用时
-  Windows 会报 `OSError: [Errno 22]`，现在会先把旧文件改名、写完再删备份，出图中断不再发生。
-
-### 8. 文档与模板同步
-
-- `SKILL.md` 的 Non-negotiables 增补上述规则；`references/svg_spec.md` 更新热图（§6.2）、
-  箱体几何（§7）、检查器（§9）、交付清单（§10）与扩展图型（§11）。
-- 模板 `ex2_heatmap.py`（热图新样式）与 `ex5_boxplot_jitter.py`（箱体 = 柱常量）已同步，
-  17 个示例（原 13 + 新增 ex14–ex17）重新生成、预览图 `assets/previews/figure_gen_examples.png` 刷新。
-
-### 9. 新增 4 个模板（2026-10-13）
-
-- `ex14_ranked_significance_outline.py`：排行条，填充 = 方向、描边 = 显著性（黑/灰边）；
-- `ex15_direction_counts.py`：堆叠方向计数，每段描边 + 条形外侧 `A/B/n.s.` 紧凑标签；
-- `ex16_bar_grid.py`：条形小多图网格，柱厚恒定 4.5 mm、列数自动选择、标题折行不截断；
-- `ex17_box_grid.py`：箱线小多图网格，箱宽 = 柱宽 4.5 mm，画布宽度随箱体反推。
-
-### 10. 自解释图注（2026-10-13 追加）
-
-- **每张图都要能单独读懂**：单张图自带色键（`legend_rows` / `legend_strip`，或项目的
-  `direction_key()` / `group_key()` 包装）与一行底部图注（`figure_gen_template.caption()`）；
-  评审时反馈"不是所有图都有图注，单张图看不懂"——只靠正文图注解释颜色的做法不再接受。
-- **同一系列共用一份图注**：多面板图（一个 program 的模块网格）只放**一份**共享色键；
-  逐基因的成系列单图（15 张 `Sterol_pergene_*`、4 张 `PGRMC_pergene_*`）在每张图里放的是
-  **同一句话 / 同一个色键**，不逐面板、逐文件另写一套。
-- **图注自己占一条边距**：`caption_band_mm(text)` 先加进画布底部边距再出图，图注固定在左 2 mm、
-  底 1.4 mm、8 pt `#555555`，不会压到色条刻度或轴标题；文字过长时按画布宽度换行（`\n`）。
-- **交付自检扩展到"自解释"**：项目侧 `check_figures.py` 用一张 `CAPTION_RULES` 规则表
-  （图 stem → 必须出现的图注短语）逐图校验，缺图注或新图没有登记规则都会 FAIL——
-  本轮就是靠它确认 80 张图全部带图注。
-
-### 11. 新增模板 ex18（2026-10-13 追加）
-
-- `ex18_caption_and_key.py`：排行条 + **角上的共享色键** + **底部一行图注**，
-  演示"图注先占边距、色键放空角"的组合；示例本身也说明系列图要复用同一句图注。
+- Finalized fixed bar and box geometry, including grouped-bar widths and
+  positions.
+- Standardized comparison rules, star glyph placement, and collision clearance.
+- Finalized dense-scatter, heatmap, correlation-matrix, and ranked-bar styling.
+- Added batch validation for empty figures, format-string leaks, and
+  out-of-canvas elements.
