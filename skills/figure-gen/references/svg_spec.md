@@ -156,6 +156,11 @@ Additional rules:
 - Do not add a chart title.
 - **Do not add panel letters (`a`, `b`, `c`) anywhere.** Identify panels by
   axis titles, semantics, and position.
+- **Illustrator text structure:** each source `matplotlib.text.Text` artist must
+  remain one `<text>` element. Multi-line text uses child `<tspan>` lines.
+  Matplotlib's per-glyph `x`, `y`, `dx`, `dy`, or `rotate` coordinate lists
+  must be collapsed by `ft.save(...)`. Never deliver text where Illustrator
+  would import each letter as a separate object.
 
 ## 6. Colour system
 
@@ -453,6 +458,8 @@ The batch checker adds three checks:
 12. The whole batch passes `check_figures.py` with no empty figures or
     out-of-canvas elements.
 13. Deliver the SVG and the generating script; keep PNG only as a preview.
+14. `scripts/svg_text_check.py` reports every label as Illustrator-friendly
+    continuous text (one `<text>` per source label, no per-glyph position lists).
 
 ## 11. Extended chart conventions
 

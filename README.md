@@ -7,7 +7,8 @@ multiples, and whole-cell pathway maps share one visual contract.
 
 Every delivered SVG is generated at its final printed size and checked for
 strokes, typography, canvas geometry, embedded raster images, and elements
-outside the canvas.
+outside the canvas. Source Matplotlib labels are normalized into continuous
+SVG text objects so they remain editable in Illustrator.
 
 Preview files live in
 [`skills/figure-gen/assets/previews/`](skills/figure-gen/assets/previews/).
@@ -58,10 +59,12 @@ figure-gen/
         |   |-- figure_gen_palette.py
         |   |-- figure_gen_template.py
         |   |-- figure_gen_style.mplstyle
+        |   |-- svg_text.py
         |   |-- examples/
         |   `-- previews/
         `-- scripts/
             |-- svg_style.py
+            |-- svg_text_check.py
             |-- check_figures.py
             `-- fix_svg_fonts.py
 ```
@@ -81,6 +84,7 @@ figure-gen/
 | Heatmap | Blue-white-yellow ramp, adaptive +/- range, no cell separators, rotated sample labels below the matrix, no group strip, horizontal colour bar matching the matrix width |
 | Significance | A 0.5 pt rule spanning the bars actually compared, star anchored on glyph ink, no end stubs, error bars above jittered points |
 | Panel letters | **Never used**; identify panels by axis titles, semantics, and position |
+| Illustrator text | One `<text>` object per source label; multi-line labels use `<tspan>` and never contain per-glyph position lists |
 | Export | Vector SVG at final size plus a 600 dpi PNG preview |
 
 The complete execution contract is
@@ -131,6 +135,7 @@ python skills/figure-gen/scripts/svg_style.py check figure.svg --allow-opacity
 python skills/figure-gen/scripts/svg_style.py check scatter.svg `
   --stroke 0.25,0.5 --allow-opacity
 python skills/figure-gen/scripts/svg_style.py fix figure.svg --out fixed.svg
+python skills/figure-gen/scripts/svg_text_check.py figure.svg
 ```
 
 Validate a batch:
@@ -147,6 +152,7 @@ The checker rejects:
 - non-Arial font stacks;
 - missing physical dimensions or a stretched viewBox;
 - embedded raster images or filters;
+- text split into sibling line objects or per-character coordinate lists;
 - empty figures;
 - literal format strings in labels;
 - elements outside the canvas.

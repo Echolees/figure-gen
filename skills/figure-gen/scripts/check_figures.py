@@ -37,6 +37,9 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHECKER = os.path.join(HERE, "svg_style.py")
+ASSETS = os.path.normpath(os.path.join(HERE, "..", "assets"))
+sys.path.insert(0, ASSETS)
+from svg_text import inspect_svg_text  # noqa: E402
 
 # every colour the house palette can put on a figure - collected from the
 # palette module itself so a new pair never has to be registered twice
@@ -141,6 +144,10 @@ def main(argv=None):
     for svg in svgs:
         text = open(svg, encoding="utf-8").read()
         name = os.path.basename(svg)
+
+        text_issues = inspect_svg_text(svg)
+        if text_issues:
+            failures.append((name, "text structure: " + "; ".join(text_issues[:3])))
 
         if name in exceptions:
             allowed = exceptions[name]

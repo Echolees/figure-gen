@@ -13,6 +13,12 @@ Each script writes `<name>.svg` (the master deliverable) and `<name>.png` (a
 600 dpi preview) to `out/`. It also invokes `scripts/svg_style.py check`; the
 script fails if the checker does not end with `result : OK`.
 
+`ft.save()` also normalizes every Matplotlib text artist into one continuous
+SVG `<text>` object for Illustrator editing. Validate delivered labels with
+`scripts/svg_text_check.py figure.svg`; the batch
+`scripts/check_figures.py` applies the same text-structure check together with
+style and canvas checks.
+
 ## Canvas policy
 
 Start at **65 x 65 mm**. If the content does not fit, identify whether it

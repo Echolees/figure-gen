@@ -122,6 +122,13 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     the whole label. Never truncate while lines are still available, and never let a long label
     widen or overflow the canvas (`figure_gen_template.wrap_label` / `label_mm`).
 
+14b. **Text remains one Illustrator object per label.** Every `matplotlib.text.Text` artist must
+    become one `<text>` element within its `text_*` group; multi-line labels use tspans, not sibling
+    `<text>` elements, and no `<text>`/`<tspan>` may contain a per-glyph `x`, `y`, `dx`, `dy`, or
+    `rotate` list. `ft.save(...)` applies this automatically through `assets/svg_text.py`. This keeps
+    axis titles, legends, captions and wrapped labels editable as continuous words or sentences in
+    Illustrator. Every delivered SVG must pass `scripts/svg_text_check.py`.
+
 15. **Heat maps**: sample labels rotated 90 deg **below** the matrix;
     **no group strip and no group names**; the colour bar sits right under the labels, exactly as
     wide as the matrix, with its ticks below. Row labels wrap without truncation. The colour range
@@ -191,7 +198,7 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
 6. **Before handing over a batch**, run
    `python scripts/check_figures.py "<folder>/*/figures/*.svg" --allow-opacity` (plus
    `--stroke-exceptions` for the scatter panels): it re-runs the style check and adds
-   "not an empty figure" and "nothing outside the canvas".
+   text-structure, "not an empty figure" and "nothing outside the canvas" checks.
 
 ## Batch consistency
 

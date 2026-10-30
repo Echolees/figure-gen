@@ -2,6 +2,20 @@
 
 All notable changes to figure-gen are documented here.
 
+## 2026-10-30
+
+- Preserved each source Matplotlib label as one continuous SVG `<text>` object
+  instead of exporting sibling `<text>` elements or per-character positions.
+- Added `assets/svg_text.py`; `ft.save(...)` now merges multi-line labels into
+  `<tspan>` runs and reflows mathtext sub/superscripts without per-glyph
+  `x`, `y`, `dx`, `dy`, or `rotate` lists.
+- Added `scripts/svg_text_check.py` and integrated the same text-structure
+  validation into `scripts/check_figures.py`.
+- Updated the skill specification, example guide, repository README, and all
+  20 generated example SVGs.
+- Revalidated every example, the 20-file batch, and the skill structure.
+  Regenerated previews are pixel-identical to the previous release.
+
 ## 2026-10-21
 
 - Translated the skill documentation, example guide, palette comments, style

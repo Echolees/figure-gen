@@ -28,6 +28,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 import figure_gen_palette as fp
+from svg_text import normalize_svg_text
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STYLE = os.path.join(HERE, "figure_gen_style.mplstyle")
@@ -581,6 +582,7 @@ def save(fig, stem, dpi=600, check=True, allow_opacity=False, quiet=False, strok
                 pass
     fig.savefig(svg_path)
     tidy_font_family(svg_path)
+    normalize_svg_text(svg_path)
     fig.savefig(png_path, dpi=dpi)
     plt.close(fig)
     for bak in backups:
