@@ -43,14 +43,14 @@ fig = ft.new_figure(65, 65)
 ax = ft.panel(fig, 65, 65, left=13, bottom=30, width=44, height=28)
 
 risk = {}
-for name, pastel, ev_scale, cs in (("Ctrl", fp.PASTELS["blue"], 26.0, 40.0),
-                                   ("Mut", fp.PASTELS["yellow"], 42.0, 40.0)):
+groups = (("Ctrl", "-", 26.0, 40.0), ("Mut", "--", 42.0, 40.0))
+for name, linestyle, ev_scale, cs in groups:
     observed, is_event = simulate(22, ev_scale, cs)
     t, s, tt, ev, surv = km(observed, is_event)
-    ax.step(t, s, where="post", color=pastel["edge"], lw=LW, zorder=3)
+    ax.step(t, s, where="post", color=fp.INK, linestyle=linestyle, lw=LW, zorder=3)
     cens_t, cens_s = tt[~ev], surv[~ev]
     ax.plot(cens_t, cens_s, linestyle="none", marker="|", markersize=3.2,
-            markeredgewidth=LW, color=pastel["edge"], zorder=4)
+            markeredgewidth=LW, color=fp.INK, zorder=4)
     risk[name] = [int((observed >= x).sum()) for x in TIMES]
 
 ax.set_xlabel("Time (days)", fontsize=10)
@@ -67,8 +67,8 @@ ft.finish(ax, frame="L")
 
 # legend inside the axes: the curves descend from the top-left, so the top-right
 # corner is the only empty region - never park the legend on the x axis
-handles = [Line2D([], [], color=p["edge"], lw=LW, label=n)
-           for n, p in (("Ctrl", fp.PASTELS["blue"]), ("Mut", fp.PASTELS["yellow"]))]
+handles = [Line2D([], [], color=fp.INK, linestyle=linestyle, lw=LW, label=name)
+           for name, linestyle, _, _ in groups]
 ax.legend(handles=handles, loc="upper right", frameon=False, fontsize=FS,
           handlelength=1.4, handletextpad=0.5, labelspacing=0.35, borderpad=0.2,
           borderaxespad=0.3)
@@ -92,12 +92,11 @@ for name in ("Ctrl", "Mut"):
     rows.append((name, [str(c) for c in risk[name]]))
 row_centres = [y_top - pitch / 2, y_mid - pitch / 2, y_mid - 3 * pitch / 2]
 for (label, values), y_row in zip(rows, row_centres):
-    colour = "#404040" if label == "No. at risk" else "black"
     ax.text(-5.0, y_row, label, transform=trans, fontsize=FS, ha="right",
-            va="center", color=colour, clip_on=False)
+            va="center", color=fp.INK, clip_on=False)
     for t, value in zip(TIMES, values):
         # every column centred on its tick; the padded rules contain the edges
         ax.text(t, y_row, value, transform=trans, fontsize=FS, ha="center",
-                va="center", color=colour, clip_on=False)
+                va="center", color=fp.INK, clip_on=False)
 
 ft.save(fig, os.path.join(OUT, "ex8_survival_km"))

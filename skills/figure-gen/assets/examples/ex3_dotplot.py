@@ -101,7 +101,7 @@ for k, ont in enumerate(ONTOLOGIES):
     ax.set_xlabel("$-\\log_{10}$ adjusted $p$", fontsize=10)
     ft.finish(ax, frame="L")
     ax.text(1.0, 1.0, "Set %s" % ont, transform=ax.transAxes, fontsize=FS,
-            ha="right", va="bottom", color="#404040")
+            ha="right", va="bottom", color=fp.INK)
 
 # compact legend: both rows right-aligned to the plot edge, in the bottom margin
 counts = [c_min, int(round((c_min + c_max) / 2)), c_max]

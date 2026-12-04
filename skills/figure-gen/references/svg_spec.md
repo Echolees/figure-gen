@@ -8,9 +8,9 @@
 
 | Item | Required value | Applies to |
 |---|---|---|
-| Default stroke | **0.5 pt** | Axes, ticks, bar/box edges, error bars, caps, dashed rules, leader lines, legend frames, cell outlines, and colour-bar frames |
+| Default stroke | **`#000000`, 0.5 pt** | Axes, ticks, bar/box edges, error bars, caps, dashed rules, leader lines, legend frames, cell outlines, and colour-bar frames |
 | Dense-scatter marker edge | **0.25 pt** | Volcano, MA, PCA, UMAP, and dispersion markers only |
-| Text | **8 pt or 10 pt** | 8 pt: ticks, legend, notes, captions, and value labels; 10 pt: axis titles, units, and key statistics |
+| Text | **`#000000`, 8 pt or 10 pt** | 8 pt: ticks, legend, notes, captions, and value labels; 10 pt: axis titles, units, and key statistics |
 | Canvas | **Final printed size, 1:1** | Start at 65 x 65 mm; extend only the dimension that overflows |
 | Output master | **Vector SVG** | Never rescale the exported SVG later |
 
@@ -119,15 +119,16 @@ panel_w, thickness, ylim = ft.hbar_geometry(n_categories)
 
 ## 4. Strokes, fills, and vector output
 
-1. Use **0.5 pt** for every default stroke.
+1. Use **pure black (`#000000`) at 0.5 pt** for every default stroke.
 2. Dense-scatter marker edges may use **0.25 pt**. No other 0.25 pt elements
    are permitted.
 3. Use `stroke-linecap="butt"` and `stroke-linejoin="miter"`.
 4. Use `stroke-dasharray="2.1 1.4"` for dashed rules and reference lines.
 5. Do not use hairlines, zero-width strokes, filters, shadows, bevels, or 3D
    effects.
-6. Every filled data mark must have a matching mid-tone edge unless it is a
-   dense background cloud where an edge would inflate the file size.
+6. Give filled data marks a black outline. Omit outlines for dense background
+   clouds and use seam-free fills for heatmap cells. Distinguish black data
+   traces using line styles or marker shapes.
 7. If an element has no fill, write `fill="none"`. If it has no stroke, write
    `stroke="none"`.
 8. Do not embed raster images with `<image>`. The master figure must remain
@@ -166,28 +167,28 @@ Additional rules:
 
 ### 6.1 Duo-tone data palette
 
-| Series | Fill | Edge |
+| Series | Fill | Outline |
 |---|---|---|
-| Blue / first group / down | `#DCE9F7` | `#2F70B7` |
-| Orange / second group | `#FDEBD9` | `#CD832E` |
-| Green / third group | `#DCF0DC` | `#4F9B5F` |
-| Purple / fourth group | `#EFE2FB` | `#8B5FBF` |
-| Grey / not significant | `#E8E8E8` | `#7F7F7F` |
-| Red / emphasis | `#FBE0E2` | `#C0323F` |
+| Blue / first group / down | `#DCE9F7` | `#000000` |
+| Orange / second group | `#FDEBD9` | `#000000` |
+| Green / third group | `#DCF0DC` | `#000000` |
+| Purple / fourth group | `#EFE2FB` | `#000000` |
+| Grey / not significant | `#E8E8E8` | `#000000` |
+| Red / emphasis | `#FBE0E2` | `#000000` |
 
 Use `PAIRS[name]` from `assets/figure_gen_palette.py`. Do not write ad-hoc hex
 values in a figure script.
 
 ### 6.2 Dense scatter
 
-| Semantic role | Fill | Edge | Marker area | Fill/stroke opacity |
+| Semantic role | Fill | Outline | Marker area | Fill/stroke opacity |
 |---|---|---|---:|---:|
-| Down / first group | `#AFDAF5` | `#5B9BD5` | 16, 10, or 4 pt^2 | 0.85 / 0.70 / 0.45 |
-| Up / second group | `#FCF0C4` | `#EED243` | 16, 10, or 4 pt^2 | 0.85 / 0.70 / 0.45 |
-| Third group | `#CCF7CC` | `#7FC986` | 16, 10, or 4 pt^2 | 0.85 / 0.70 / 0.45 |
-| Fourth group | `#EBD2FB` | `#B98AE0` | 16, 10, or 4 pt^2 | 0.85 / 0.70 / 0.45 |
+| Down / first group | `#AFDAF5` | `#000000` | 16, 10, or 4 pt^2 | 0.85 / 0.70 / 0.45 |
+| Up / second group | `#FCF0C4` | `#000000` | 16, 10, or 4 pt^2 | 0.85 / 0.70 / 0.45 |
+| Third group | `#CCF7CC` | `#000000` | 16, 10, or 4 pt^2 | 0.85 / 0.70 / 0.45 |
+| Fourth group | `#EBD2FB` | `#000000` | 16, 10, or 4 pt^2 | 0.85 / 0.70 / 0.45 |
 | Background / not significant | `#D4D4D4` | none | 4 pt^2 | 0.45 |
-| Highlighted point | `#FFB3B8` | `#C0323F` | 12-16 pt^2 | 0.85 |
+| Highlighted point | `#FFB3B8` | `#000000` | 12-16 pt^2 | 0.85 |
 
 Rules:
 
@@ -258,7 +259,7 @@ Use one of three axis skeletons:
 
 1. **L-frame:** left and bottom spines, black; bars, boxes, lines.
 2. **Full box:** all four spines; scatter, correlation, heatmap outer frame.
-3. **No frame:** no spines; grey `#555555` baseline for ranked bars.
+3. **No frame:** no spines; black baseline for ranked bars.
 
 No grid is allowed by default. Ticks point outward and appear only on the
 left and bottom axes. Do not add chart titles.
@@ -294,7 +295,7 @@ Jittered raw points on bars:
 
 - Marker area: 16 pt^2.
 - Alpha: 0.85.
-- Fill: pastel; edge: matching mid-tone, 0.5 pt.
+- Fill: pastel. Outline: black, 0.5 pt.
 - Draw points at `zorder=3` and error bars at `zorder=4`.
 - Use `ft.jitter_offsets(n, bar_width, rng)`, which samples uniformly inside
   +/-0.35 bar widths. Do not scale jitter to the category slot.
@@ -337,13 +338,13 @@ italic `p < 1e-10`, but use one convention consistently within a batch.
 ### 7.5 Ranked bars
 
 - Use 4.5 mm bar thickness and 6.0 mm row pitch.
-- Use no left spine and a grey `#555555` bottom baseline.
-- Fill encodes direction; edge encodes significance:
-  - Black edge: FDR < 0.05.
-  - Grey edge `#9A9A9A`: FDR >= 0.05.
+- Use no left spine and a black bottom baseline.
+- Fill encodes direction. Outline style encodes significance.
+  - Solid black outline: FDR < 0.05.
+  - Dashed black outline: FDR >= 0.05.
 - Do not grey out every non-significant bar; that destroys the direction
   encoding.
-- Put value labels at the outer end of the bar in `#555555`.
+- Put value labels at the outer end of the bar in black.
 
 ### 7.6 Captions and keys
 
@@ -353,7 +354,7 @@ italic `p < 1e-10`, but use one convention consistently within a batch.
   `ft.caption_band_mm(text)`.
 - Use `ft.caption(...)`; it measures rendered width and raises rather than
   letting text run outside the canvas.
-- Put an 8 pt caption at the lower edge, usually in `#555555`.
+- Put an 8 pt caption at the lower edge, in black.
 - Put a legend in a genuinely empty corner. If no corner is free, use a
   right-aligned `legend_strip(...)` in the reserved bottom band.
 - A series of related panels repeats one identical caption/key; do not invent
@@ -423,8 +424,8 @@ python scripts/svg_style.py check fig.svg --json report.json
 
 The checker parses SVG/CSS style rules and converts user units through
 `viewBox / physical width in pt`. It detects stretched SVGs, wrong stroke
-widths, disallowed font sizes, non-Arial font stacks, missing text sizes,
-embedded raster images, filters, and unexpected opacity.
+widths, non-black text or strokes, disallowed font sizes, non-Arial font
+stacks, missing text sizes, embedded raster images, filters, and unexpected opacity.
 
 Batch validation:
 
@@ -470,14 +471,14 @@ contract:
 |---|---|---|---|
 | Box + jitter | L-frame | Duo-tone | 0.5 pt median/whiskers; jittered points `s=4`, `alpha=0.55`; stagger adjacent p-value labels |
 | Line / time course | L-frame | Duo-tone | 0.5 pt line; pre-mixed pale CI band with `linewidth=0`; marker `s` about 16; direct labels at endpoints |
-| Forest plot | Bottom axis only | Duo-tone | Point `s` about 16 with 0.5 pt CI whiskers; dashed zero line; category labels left; value column right in `#555555` |
+| Forest plot | Bottom axis only | Duo-tone | Point `s` about 16 with 0.5 pt CI whiskers; dashed zero line; category labels left; value column right in black |
 | Kaplan-Meier | L-frame | Duo-tone | Post-step curve, 0.5 pt; censor ticks as `marker="|"`; log-rank p at 10 pt; three-line risk table below the axis |
 | Correlation matrix | Full box | Blue-white-yellow heatmap ramp | `vmin/vmax = +/-1`; no separators; horizontal colour bar same width as matrix; `Spearman r` label |
-| Stacked composition | L-frame | Four pastel colours | Fixed physical bar width; 0.5 pt white separators; label segments >=12% directly |
+| Stacked composition | L-frame | Four pastel colours | Fixed physical bar width; 0.5 pt black outlines; label segments >=12% directly |
 | Dot / enrichment plot | L-frame | Pastel family | See section 6.3 |
-| Pie / doughnut | No frame | Duo-tone or pastel | 0.5 pt white separators; direct labels with 0.5 pt leaders; use stacked bars above five categories |
+| Pie / doughnut | No frame | Duo-tone or pastel | 0.5 pt black outlines; direct labels with 0.5 pt leaders; use stacked bars above five categories |
 | Network / pathway | No frame | Grey background plus semantic colours | 0.5 pt node outline and edges; label only key nodes; two-row key |
-| Whole-cell pathway map | No frame, custom cell outline | Grey trays plus semantic cards | Fill = direction, edge = significance; text-only compartment titles; balanced equal-height columns; key and caption outside cell |
+| Whole-cell pathway map | No frame, custom cell outline | Grey trays plus semantic cards | Fill = direction, outline style = significance; text-only compartment titles; balanced equal-height columns; key and caption outside cell |
 | Density / distribution | L-frame | Duo-tone | 0.5 pt curve; pre-mixed pale fill; no black histogram frame |
 
 Do not use 3D charts, ridge plots, or dual y-axes in the house style. Split

@@ -1,7 +1,7 @@
 """ex7 - forest plot: effect size with 95 % CI (100 x 65 mm).
 
 Rules exercised: no top/right/left spines, dashed reference line at 0, pastel
-point + 0.5 pt CI whiskers, numeric column at the right in #555555, category
+point + 0.5 pt CI whiskers, numeric column at the right, category
 labels in the left gutter.
 """
 
@@ -59,5 +59,5 @@ ax.tick_params(axis="y", length=0, pad=3)
 trans_x = ax.get_xaxis_transform()
 for x_centre, label in ((-X_LIM / 2, "A"), (X_LIM / 2, "B")):
     ax.text(x_centre, 1.02, label, transform=trans_x, fontsize=8, ha="center",
-            va="bottom", color="#404040")
+            va="bottom", color=fp.INK)
 ft.save(fig, os.path.join(OUT, "ex7_forest_plot"))

@@ -42,7 +42,7 @@ for gi, (name, pastel) in enumerate(conditions):
                    whiskerprops=dict(color=pastel["edge"], lw=LW),
                    capprops=dict(color=pastel["edge"], lw=LW))
         ax.scatter(rng.normal(centre, 0.05, vals.size), vals, s=4,
-                   facecolor=pastel["edge"], edgecolor="none",
+                   facecolor=pastel["fill"], edgecolor=fp.INK, linewidths=LW,
                    alpha=0.55, zorder=3)
 
 for mi, txt in enumerate(pvals):

@@ -51,6 +51,9 @@ fake vector chart.
 
 ## Colour provenance
 
+The tables record the reference images. Current output uses pure black
+(`#000000`) for text and visible strokes while keeping the pastel fills.
+
 The core duo-tone palette combines a pale fill with a darker, related edge:
 
 | Role | Fill | Edge |
@@ -64,7 +67,7 @@ The core duo-tone palette combines a pale fill with a darker, related edge:
 
 The blue fills were identical in the measured bar references and serve as the
 anchor for the palette. The two measured dark-blue edges were close but not
-identical; the house value `#2F70B7` is a deliberate common midpoint.
+identical. The earlier house palette used `#2F70B7` as a common midpoint.
 
 Scatter plots use a separate low-saturation family:
 
@@ -77,7 +80,7 @@ Scatter plots use a separate low-saturation family:
 | Background | `#D4D4D4` | no edge |
 | Highlight | `#FFB3B8` | `#C0323F` |
 
-The heatmap ramp is deliberately built from the scatter edge colours:
+The heatmap ramp retains the original blue and yellow anchors:
 `#5B9BD5` -> white -> `#EED243`. This keeps heatmaps and scatter markers in
 the same colour family without returning to saturated defaults.
 
@@ -86,7 +89,7 @@ the same colour family without returning to saturated defaults.
 - Arial-compatible sans-serif text; no bold text.
 - No chart title, panel letters, grid, shadow, gradient, or 3D effect.
 - White background and clean vector output.
-- Use one of three axis skeletons: L-frame, full box, or no frame with a grey
+- Use one of three axis skeletons: L-frame, full box, or no frame with a black
   baseline.
 - Put a legend in a genuinely empty corner; never cover data or axis text.
 - Prefer direct labels over a legend when the encoding is obvious.

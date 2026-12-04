@@ -29,7 +29,7 @@ keep the aspect ratio within **1:2 to 2:1**.
 | Script | Canvas | Rules demonstrated |
 |---|---|---|
 | `ex1_scatter_panels.py` | 130 x 130 (1:1) | PCA / volcano / MA row; two panels above and one centred below; low-saturation fills, opacity, and boxed axes |
-| `ex2_heatmap.py` | 65 x 118.6 (vertical overflow) | 30-row z-score heatmap; blue-white-yellow ramp from the scatter edge colours; adaptive range; seam-free cells; no group strip; horizontal colour bar matching the matrix width |
+| `ex2_heatmap.py` | 65 x 118.6 (vertical overflow) | 30-row z-score heatmap; blue-white-yellow ramp with fixed endpoints; adaptive range; seam-free cells; no group strip; horizontal colour bar matching the matrix width |
 | `ex3_dotplot.py` | 130 x 195 (vertical overflow) | Three stacked enrichment panels; long labels in the left gutter; dot area 12-50 pt^2; three-step size legend |
 | `ex4_multipanel_qc.py` | 130 x 130 (1:1) | Mixed panel row (bar + box + line), two above and one centred below |
 | `ex5_boxplot_jitter.py` | 62.3 x 65 | Box plot plus jittered points; 0.5 pt median/whisker lines; `s=4`, `alpha=0.55`; staggered p-value labels |
@@ -37,11 +37,11 @@ keep the aspect ratio within **1:2 to 2:1**.
 | `ex7_forest_plot.py` | 100 x 65 (horizontal overflow) | Forest plot; dashed zero line; points with 0.5 pt CI whiskers; right-hand value column; symmetric side labels |
 | `ex8_survival_km.py` | 65 x 65 (1:1) | Kaplan-Meier curves; censoring ticks; legend in the free upper-right corner; three-line risk table locked to x ticks |
 | `ex9_correlation_matrix.py` | 65 x 65 (1:1) | Correlation matrix using the heatmap ramp; no cell separators; horizontal colour bar matching the matrix width |
-| `ex10_stacked_composition.py` | 34.5 x 65 | Four-colour stacked composition bars; 0.5 pt white separators; direct percentage labels |
+| `ex10_stacked_composition.py` | 34.5 x 65 | Four-colour stacked composition bars; 0.5 pt black outlines; direct percentage labels |
 | `ex11_bar_vs_control.py` | 38.5 x 65 | Bars versus control; comparison rule spans the two actual bars; centred star via `sig_compare` |
 | `ex12_bar_pairwise.py` | 40.5 x 65 | Selected pairwise comparisons; comparison rules stacked at even heights |
 | `ex13_bar_ranked.py` | 56 x 65 | Ranked horizontal bars plus a significance column; 4.5 mm bar thickness and 6.0 mm row pitch |
-| `ex14_ranked_significance_outline.py` | 74.9 x 81.5 | Ranked bars: fill encodes direction, edge encodes significance (black FDR < 0.05; grey FDR >= 0.05) |
+| `ex14_ranked_significance_outline.py` | 74.9 x 81.5 | Ranked bars: fill encodes direction, outline style encodes significance (solid FDR < 0.05, dashed FDR >= 0.05) |
 | `ex15_direction_counts.py` | 71.5 x 59.5 | Stacked direction counts; every segment has an edge; counts printed outside the bar as `A/B/n.s.` |
 | `ex16_bar_grid.py` | 238 x 227.1 | Small-multiple bar grid; fixed 4.5 mm bar thickness; automatic column count; wrapped titles |
 | `ex17_box_grid.py` | 110.1 x 123.2 | Small-multiple box grid; box width equals bar width; canvas follows fixed box geometry |
@@ -84,7 +84,7 @@ the same height.
 2. **Dot plots:** use 10-12 rows per panel, a 12-50 pt^2 area range, labels no
    longer than 30 characters, and a three-step size legend.
 3. **Typography:** ticks, legends, notes, and value labels use 8 pt; axis
-   titles and key annotations use 10 pt.
+   titles and key annotations use 10 pt. Text and visible strokes are pure black.
 4. **Examples are style masters:** if an example conflicts with
    [`references/svg_spec.md`](../../references/svg_spec.md), fix the example
    before using it as a template.

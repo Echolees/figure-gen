@@ -39,6 +39,7 @@ mathtext.bf: Arial:bold
 axes.linewidth: 0.5
 axes.edgecolor: black
 axes.labelcolor: black
+axes.prop_cycle: cycler('color', ['black'])
 axes.spines.top: False
 axes.spines.right: False
 axes.axisbelow: True
@@ -65,6 +66,7 @@ xtick.top: False
 ytick.right: False
 
 # ---------- lines & markers ----------
+lines.color: black
 lines.linewidth: 0.5
 lines.markersize: 3.2
 lines.solid_capstyle: butt
@@ -78,6 +80,7 @@ errorbar.capsize: 1.5
 
 # ---------- patches / bars ----------
 patch.linewidth: 0.5
+patch.edgecolor: black
 patch.force_edgecolor: False
 
 # ---------- legend ----------

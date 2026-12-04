@@ -6,8 +6,8 @@ Rules enforced
 * canvas: <svg> carries width/height with units plus a viewBox, so the physical
   size is unambiguous (user units are converted to pt through the viewBox ratio)
 * every stroke (axis, tick, bar edge, error bar, dashed rule, marker edge,
-  legend frame) is 0.5 pt
-* text is 8 pt (ticks, legend, notes, value labels) or 10 pt (axis titles,
+  legend frame) is pure black and 0.5 pt by default
+* text is pure black at 8 pt (ticks, legend, notes, value labels) or 10 pt (axis titles,
   key annotations)
 * font family is the Arial stack
 * no embedded raster images, filters or opacity for final artwork
@@ -34,6 +34,7 @@ XLINK_NS = "http://www.w3.org/1999/xlink"
 ET.register_namespace("", SVG_NS)
 ET.register_namespace("xlink", XLINK_NS)
 
+INK = "#000000"
 STROKE_PT = 0.5            # primary stroke width (also the `fix` target)
 STROKES_PT = (0.5,)        # allowed stroke widths, e.g. (0.25, 0.5) for scatter figures
 FONT_SIZES_PT = (8.0, 10.0)
@@ -55,6 +56,19 @@ def style_dict(style_text):
     for name, value in DECL_RE.findall(style_text or ""):
         out[name.strip().lower()] = value.strip()
     return out
+
+
+def is_black(colour):
+    value = re.sub(r"\s+", "", colour.lower())
+    return value in ("black", "#000", INK, "rgb(0,0,0)", "rgb(0%,0%,0%)")
+
+
+def needs_black_stroke(el, stroke, state):
+    # When a heatmap covers rendering seams with its cell fill, there is no
+    # separately visible outline to recolour.
+    fill = (state.get("fill") or "black").strip().lower()
+    seam_cover = local(el.tag) == "path" and state.get("quadmesh") and stroke == fill
+    return not is_black(stroke) and not seam_cover
 
 
 def as_float(value):
@@ -196,6 +210,8 @@ def walk(root, css):
     while stack:
         el, inherited = stack.pop()
         state = dict(inherited)
+        if (el.get("id") or "").startswith("QuadMesh_"):
+            state["quadmesh"] = True
         for sel, decls in css:
             if rule_matches(sel, el):
                 state.update(decls)
@@ -231,6 +247,7 @@ def audit(path):
     script_hist = {}
     rasters, filters, opacities, n_text, n_stroked = 0, 0, 0, 0, 0
     stroked_without_width = 0
+    non_black_strokes = non_black_text = 0
     text_without_size = 0
     for el, state in walk(root, css):
         tag = local(el.tag)
@@ -249,6 +266,7 @@ def audit(path):
             stroke_hidden = False
         if (tag in GRAPHIC_TAGS and stroke and stroke not in ("none", "transparent")
                 and not stroke_hidden):
+            non_black_strokes += needs_black_stroke(el, stroke, state)
             if sw is None:
                 # SVG initial value of stroke-width is 1 user unit
                 pt = 1.0 / canvas.units_per_pt
@@ -265,6 +283,8 @@ def audit(path):
                 n_text += 1
             if not content:
                 continue
+            # The SVG default fill for a label is black.
+            non_black_text += not is_black(state.get("fill") or "black")
             # matplotlib puts the size on <tspan> runs of a mathtext label
             declared = own.get("font-size") or el.get("font-size")
             if declared is None and own.get("font"):
@@ -321,6 +341,10 @@ def audit(path):
         issue("error", "stroke-width",
               "%d stroked element(s) have no stroke-width -> SVG default 1 user unit" %
               stroked_without_width)
+    if non_black_strokes:
+        issue("error", "stroke-colour", f"{non_black_strokes} visible strokes are not {INK}")
+    if non_black_text:
+        issue("error", "text-colour", f"{non_black_text} text objects or runs are not {INK}")
     if text_without_size:
         issue("warn", "font-size",
               "%d <text> element(s) have no font-size (inherits an undefined default)" %
@@ -382,7 +406,8 @@ def fix(path, out_path):
     if canvas.w_pt is None or canvas.vb_w is None:
         raise SystemExit("cannot fix: canvas width/height/viewBox missing")
     css = collect_css(root)
-    changes = {"stroke-width": 0, "font-size": 0, "font-family": 0, "linecap-join": 0}
+    changes = {"stroke-width": 0, "font-size": 0, "font-family": 0, "linecap-join": 0,
+               "stroke-colour": 0, "text-colour": 0}
 
     # --- pass 1: rewrite off-spec values that live in CSS <style> rules ---------
     for el in root.iter():
@@ -447,6 +472,10 @@ def fix(path, out_path):
                     inline["font-size"] = "%gpx" % canvas.user(target)
                 el.set("style", "; ".join("%s: %s" % (k, v) for k, v in inline.items()))
                 changes["font-size"] += 1
+            if not is_black(state.get("fill") or "black"):
+                inline["fill"] = INK
+                el.set("style", "; ".join("%s: %s" % (k, v) for k, v in inline.items()))
+                changes["text-colour"] += 1
             if bad_family:
                 inline["font-family"] = FONT_STACK
                 el.set("style", "; ".join("%s: %s" % (k, v) for k, v in inline.items()))
@@ -468,6 +497,10 @@ def fix(path, out_path):
             stroke_hidden = False
         if (tag in GRAPHIC_TAGS and stroke and stroke not in ("none", "transparent")
                 and not stroke_hidden):
+            if needs_black_stroke(el, stroke, state):
+                inline["stroke"] = INK
+                el.set("style", "; ".join("%s: %s" % (k, v) for k, v in inline.items()))
+                changes["stroke-colour"] += 1
             current = props.get("stroke-width")
             pt = 1.0 / canvas.units_per_pt if current is None else to_pt(current, canvas, "stroke-width")
             if pt is not None and abs(pt - STROKE_PT) > 1e-6:
@@ -563,6 +596,8 @@ def main(argv=None):
     print("fixed %d stroke-width, %d font-size, %d font-family, %d linecap/join"
           % (changes["stroke-width"], changes["font-size"], changes["font-family"],
              changes["linecap-join"]))
+    print("fixed %d stroke-colour, %d text-colour"
+          % (changes["stroke-colour"], changes["text-colour"]))
     print("written        : %s" % written)
     print_report(after)
     return 0 if after["ok"] else 1

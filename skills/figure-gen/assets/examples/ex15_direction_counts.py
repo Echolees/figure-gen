@@ -8,7 +8,7 @@ Rules exercised:
 * the counts are printed as ONE compact label at the outer end of the bar
   (`A / B / n.s.`, e.g. `28/37/62`) instead of numbers inside the segments,
   which overlap as soon as a segment is narrow;
-* fixed hbar geometry (4.5 mm / 6.0 mm pitch), grey baseline, x axis with ~1/3
+* fixed hbar geometry (4.5 mm / 6.0 mm pitch), black baseline, x axis with ~1/3
   head-room so the longest label stays inside the canvas.
 """
 
@@ -52,7 +52,7 @@ for yi, a, b, ns in zip(ypos, n_a, n_b, n_ns):
         ax.barh(yi, ns, left=a + b, height=thickness, color=fp.SERIES["grey"]["fill"],
                 edgecolor=fp.SERIES["grey"]["edge"], linewidth=LW, zorder=2)
     ax.text(a + b + ns + 0.02 * xmax, yi, "%d/%d/%d" % (a, b, ns), ha="left",
-            va="center", fontsize=FS, color="#555555")
+            va="center", fontsize=FS, color=fp.INK)
 
 ax.set_xlim(0, xmax)
 ax.set_ylim(*ylim)
@@ -61,7 +61,7 @@ ax.set_yticklabels(labels, fontsize=FS)
 ax.set_xlabel("genes higher in A / B / n.s.", fontsize=10)
 for side in ("top", "right", "left"):
     ax.spines[side].set_visible(False)
-ax.spines["bottom"].set_color("#555555")
+ax.spines["bottom"].set_color(fp.INK)
 ax.spines["bottom"].set_linewidth(LW)
 ax.tick_params(axis="x", direction="out", length=2.8, width=LW, labelsize=FS, pad=2.0)
 ax.tick_params(axis="y", length=0, pad=1.5)
