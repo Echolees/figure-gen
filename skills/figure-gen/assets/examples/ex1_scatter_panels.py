@@ -1,6 +1,6 @@
 """ex1 - PCA / volcano / MA row (130 x 130 mm).
 
-Demonstrates the dense-scatter rules: low-saturation pastel fills, black
+Demonstrates the dense-scatter rules: low-saturation pastel fills, mid-tone
 0.25 pt edges, transparency (alpha) instead of opaque blobs, grey background
 cloud, box frames and near-square plot areas.
 """
@@ -36,8 +36,8 @@ for grp, (px, py) in pca.items():
     axa.scatter(px, py, s=SC["s_few"], facecolor=pastel["fill"],
                 edgecolor=pastel["edge"], linewidths=SC["edge_lw"],
                 alpha=SC["alpha_few"], zorder=3)
-axa.axhline(0, color=fp.INK, lw=0.5, dashes=(2.1, 1.4))
-axa.axvline(0, color=fp.INK, lw=0.5, dashes=(2.1, 1.4))
+axa.axhline(0, color="#BBBBBB", lw=0.5, dashes=(2.1, 1.4))
+axa.axvline(0, color="#BBBBBB", lw=0.5, dashes=(2.1, 1.4))
 axa.text(0.05, 0.90, "A (n = 4)", transform=axa.transAxes, fontsize=8,
          ha="left", va="center")
 axa.text(0.95, 0.10, "B (n = 4)", transform=axa.transAxes, fontsize=8,

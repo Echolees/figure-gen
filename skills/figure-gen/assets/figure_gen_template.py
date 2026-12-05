@@ -60,7 +60,7 @@ def panel(fig, canvas_w_mm, canvas_h_mm, left, bottom, width, height):
                          width / canvas_w_mm, height / canvas_h_mm])
 
 
-def finish(ax, frame="L", tick_len=None, fontsize=8, label_color=fp.INK):
+def finish(ax, frame="L", tick_len=None, fontsize=8, label_color="black"):
     """Apply the reference axis furniture: L-frame / box / no frame."""
     tick_len = 4.2 if frame == "box" else 2.8 if tick_len is None else tick_len
     fp.apply_axes_style(ax, frame=frame, label_color=label_color)
@@ -288,8 +288,7 @@ def legend_rows(fig, canvas_w, canvas_h, right_mm, bottom_mm, rows, fontsize=8,
             ax.text(x, y, label, fontsize=fontsize, va="center", ha="right")
             x -= _text_mm(label, fontsize) + 1.0
             ax.scatter([x], [y], s=marker_s, facecolor=pastel["fill"],
-                       edgecolor=pastel["edge"], linewidths=0.5,
-                       linestyles=pastel.get("linestyle", "-"))
+                       edgecolor=pastel["edge"], linewidths=0.5)
             x -= marker_s ** 0.5 * 0.35 + 1.6
     return ax
 
@@ -300,7 +299,7 @@ def legend_rows(fig, canvas_w, canvas_h, right_mm, bottom_mm, rows, fontsize=8,
 # caption block - never a different caption per file or per panel.
 # --------------------------------------------------------------------------
 CAPTION = {"band_mm": 4.6, "line_mm": 3.2, "left_mm": 2.0, "bottom_mm": 1.4,
-           "color": fp.TEXT["secondary"]}
+           "color": "#555555"}
 
 
 def caption_band_mm(text=None):

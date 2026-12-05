@@ -14,10 +14,10 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
 1. **Vector SVG at the final printed size.** Start at 65 x 65 mm for one panel, 130 x 130 mm
    for 2-4 panels, and 195 x 195 mm for 5-9 panels. Never rescale an exported SVG afterwards -
    that breaks strokes and text together.
-2. **Every default stroke is pure black (`#000000`) at 0.5 pt** (axes, ticks, bar edges, error bars, dashed rules, legend
+2. **Every default stroke is 0.5 pt** (axes, ticks, bar edges, error bars, dashed rules, legend
    frames, cell outlines, colour bars); dense-scatter marker edges are the 0.25 pt exception in
    rule 13. Caps butt, joins miter.
-3. **Text is pure black (`#000000`), 8 pt or 10 pt Arial** (8: ticks, legend, notes, value labels;
+3. **Text is 8 pt or 10 pt Arial only** (8: ticks, legend, notes, value labels;
    10: axis titles, units, key statistics). Maths sub/superscripts are 0.7x base.
    Nothing bold; `p`, `n`, `r` italic. **No panel letters (a, b, c) anywhere** - panels are
    identified by their axis titles and position.
@@ -25,14 +25,14 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
    Semantic mapping is fixed across a project: blue = first group / down, yellow = second group /
    up, green/purple = extra groups, grey = non-significant. No transparency except rule 6.
 5. **Three axis skeletons only**: L-frame (bars/box/line), full box (scatter/correlation),
-   no frame + black baseline (ranked bars). No grid, ticks out, bottom/left only,
+   no frame + grey `#555555` baseline (ranked bars). No grid, ticks out, bottom/left only,
    no chart titles, no panel letters - use axis titles and direct annotation. Place any legend
    in the empty corner the data leaves free (never on an axis or on top of points); a table under
    the axis (risk table, counts) is drawn as a three-line table locked to the x-axis ticks.
-6. **Dense scatter (volcano / MA / PCA)**: low-saturation pastel fills with black 0.25 pt edges
+6. **Dense scatter (volcano / MA / PCA)**: low-saturation pastel fills with mid-tone 0.25 pt edges
    and **alpha 0.45-0.85** - the only place opacity is allowed. Marker areas: few points 16 pt^2,
    highlighted subset 10, background cloud 4.
-7. **Heatmap (z-score)**: ramp built from the fixed blue and yellow fill-ramp anchors (`#5B9BD5` -> white ->
+7. **Heatmap (z-score)**: ramp built from the two scatter edge colours (`#5B9BD5` -> white ->
    `#EED243`), default `vmin/vmax = +/-1.5` with the adaptive rule in 15, no separators between
    cells (same-colour cell outline kills
    pcolormesh seams), rotated sample labels below the matrix, **no group strip or group names**,
@@ -73,7 +73,7 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     number of rows and the whole canvas grows with it. Choose the column count automatically -
     among the layouts that keep the whole figure inside 1:2 ... 2:1, take the one closest to
     square - and never let a wrapped title line outgrow its column.
-10c. **Raw data points on bars use the scatter look**: pastel fill + black 0.5 pt edge
+10c. **Raw data points on bars use the scatter look**: pastel fill + mid-tone 0.5 pt edge
     (`PASTELS["blue"]` etc.), `s = 16 pt^2`, alpha 0.85, drawn under the error bars. Take the
     jittered x offsets from **`ft.jitter_offsets(n, bar_width, rng)`**: **uniform** over
     **+/-0.35 bar widths**, so the point *centres* stay inside the bar while the points spread over
@@ -108,8 +108,8 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
 
 12. **Fill and stroke always come as a pair.** Every bar, stacked segment (including the grey
     "not significant" one), box, legend swatch and any explicit strip carries its pastel fill plus
-    a black 0.5 pt outline. Dense background clouds omit outlines, and heatmap cells
-    use seam-free fills. Use distinct line styles or markers for black data traces.
+    the matching mid-tone 0.5 pt edge. The only elements without an edge are the dense background
+    clouds (volcano / MA / dispersion) - that is a file-size exception, not a style choice.
 
 13. **Scatter markers use a 0.25 pt edge** (volcano, MA, PCA, dispersion); axes, dashes, bars,
     boxes, leaders and dot plots stay at 0.5 pt. Validate such a file with
@@ -137,8 +137,8 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     colour-bar ticks follow the chosen range. Explicit vmin/vmax (correlation, distance) win.
 
 16. **Significance is encoded with the outline, not by greying a series out**: in ranked bar
-    figures (NES-style) the fill shows direction and the edge shows significance - solid black outline for
-    FDR < 0.05, dashed black outline for FDR >= 0.05. Stacked count bars print one compact label at the outer
+    figures (NES-style) the fill shows direction and the edge shows significance - black edge for
+    FDR < 0.05, grey edge for FDR >= 0.05. Stacked count bars print one compact label at the outer
     end of the bar (`10 day / 1 month / n.s.`, e.g. `28/37/62`) instead of numbers inside the
     segments - narrow segments otherwise overlap.
 

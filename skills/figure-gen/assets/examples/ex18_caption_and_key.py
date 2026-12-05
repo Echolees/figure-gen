@@ -53,9 +53,9 @@ for yi, val, col in zip(ypos, values, colours):
     off = 0.02 * span
     ax.text(val + (off if val >= 0 else -off), yi, "%+.1f" % val,
             ha="left" if val >= 0 else "right", va="center", fontsize=FS,
-            color=fp.INK, zorder=4)
+            color="#555555", zorder=4)
 
-ax.axvline(0, color=fp.INK, lw=LW, zorder=2)
+ax.axvline(0, color="#555555", lw=LW, zorder=2)
 ax.set_ylim(*ylim)
 ax.set_xlim(-span, span)
 ax.set_yticks(ypos)
@@ -63,7 +63,7 @@ ax.set_yticklabels(labels, fontsize=FS)
 ax.set_xlabel("mean log$_2$ FC (B / A)", fontsize=10)
 for side in ("top", "right", "left"):
     ax.spines[side].set_visible(False)
-ax.spines["bottom"].set_color(fp.INK)
+ax.spines["bottom"].set_color("#555555")
 ax.spines["bottom"].set_linewidth(LW)
 ax.tick_params(axis="x", direction="out", length=2.8, width=LW, labelsize=FS, pad=2.0)
 ax.tick_params(axis="y", length=0, pad=1.5)

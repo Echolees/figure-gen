@@ -52,15 +52,14 @@ axb.set_xticklabels(short, rotation=45, ha="right", rotation_mode="anchor")
 axb.set_ylabel("log$_2$ (signal)", fontsize=10)
 ft.finish(axb, frame="L")
 
-# c - gene body coverage lines (five distinct marker shapes)
+# c - gene body coverage lines (single-hue ramp, 5 steps)
 axc = ft.panel(fig, W, H, left=42.0, bottom=20, width=48, height=36)
-markers = ("o", "s", "^", "D", "v")
+ramp = ["#DCE9F7", "#B9D3EC", "#8FB6DF", "#5C92CB", "#2F70B7"]
 pos = np.linspace(2.5, 97.5, 20)
 for i, name in enumerate(short):
     profile = np.concatenate([np.full(11, 0.004), np.linspace(0.02, 0.16, 7), [0.06, 0.03]])
-    axc.plot(pos, profile + rng.normal(0, 0.004, 20), color=fp.INK, lw=0.5,
-             marker=markers[i], markersize=2.8, markerfacecolor=LIB["fill"],
-             markeredgecolor=fp.INK, markeredgewidth=0.5, label=name)
+    axc.plot(pos, profile + rng.normal(0, 0.004, 20), color=ramp[i], lw=0.5,
+             marker="o", markersize=1.6, markeredgewidth=0, label=name)
 axc.set_xlabel("Relative position (5$\\prime$ $\\rightarrow$ 3$\\prime$)",
                fontsize=10)
 axc.set_ylabel("Fraction", fontsize=10)

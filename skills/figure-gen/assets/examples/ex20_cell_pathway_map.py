@@ -8,7 +8,7 @@ Rules exercised for the full-cell overview type:
   leftover space;
 * one card per pathway: **fill = direction** (blue = higher in the first group /
   positive NES, magenta = higher in the second), **outline = significance**
-  (solid = FDR < 0.05, dashed = FDR >= 0.05, as in ranked bars),
+  (black = FDR < 0.05, grey = FDR >= 0.05, the same rule as the ranked bars),
   and the value is printed inside the card as `NES +x.xx`;
 * compartments are identified by their titles alone: no organelle glyphs, so the
   cards (the data) own all the visual weight;
@@ -30,7 +30,7 @@ import figure_gen_template as ft         # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 LW, FS, FS_AX = fp.SVG["stroke_pt"], fp.SVG["font_tick"], fp.SVG["font_axis"]
-BLUE, SECOND = fp.SERIES["blue"], fp.SERIES["magenta"]
+BLUE, SECOND, GREY = fp.SERIES["blue"], fp.SERIES["magenta"], fp.SERIES["grey"]
 
 # --------------------------------------------------------------------------
 # layout constants (mm).  The canvas is derived from them, never rounded up.
@@ -100,7 +100,7 @@ def card(ax, x, y, label, nes, significant):
     ax.add_patch(FancyBboxPatch((x, y), CARD_W, CARD_H,
                                 boxstyle="round,pad=0,rounding_size=1.4",
                                 facecolor=BLUE["fill"] if nes > 0 else SECOND["fill"],
-                                edgecolor=fp.INK, linestyle=fp.SIGNIFICANCE_LINESTYLE[significant],
+                                edgecolor="black" if significant else GREY["edge"],
                                 linewidth=LW, zorder=3))
     for i, line in enumerate(ft.wrap_label(label, LABEL_WRAP, 2).split("\n")):
         ax.text(x + 2.0, y + CARD_H - 2.9 - i * 3.6, line, fontsize=FS,
@@ -204,8 +204,8 @@ def main():
     # keys + caption, outside the cell at the foot of the canvas
     ft.caption(fig, W, H, CAPTION)
     rows = [[("higher in A", BLUE), ("higher in B", SECOND)],
-            [("FDR < 0.05", {**BLUE, "linestyle": fp.SIGNIFICANCE_LINESTYLE[True]}),
-             ("FDR >= 0.05", {**BLUE, "linestyle": fp.SIGNIFICANCE_LINESTYLE[False]})]]
+            [("FDR < 0.05", {"fill": BLUE["fill"], "edge": "black"}),
+             ("FDR >= 0.05", {"fill": BLUE["fill"], "edge": GREY["edge"]})]]
     ft.legend_rows(fig, W, H, right_mm=W - MARGIN, bottom_mm=12.2, rows=rows,
                    fontsize=FS, row_mm=3.2, pad_mm=0.6)
     ft.save(fig, os.path.join(OUT, "ex20_cell_pathway_map"))

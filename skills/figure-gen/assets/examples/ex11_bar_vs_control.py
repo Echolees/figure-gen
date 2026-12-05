@@ -41,7 +41,7 @@ ax.bar(x, values, width=bar_w, facecolor=fill, edgecolor=edge, linewidth=LW,
        zorder=2)
 peaks = []
 for xi, v in zip(x, values):
-    # raw observations use the scatter-plot look: pastel fill + black outline
+    # raw observations use the scatter-plot look: pastel fill + mid-tone edge
     points = rng.normal(v, 2.2, 6)
     peaks.append(float(points.max()))
     ax.scatter(xi + ft.jitter_offsets(points.size, bar_w, rng), points, s=16,

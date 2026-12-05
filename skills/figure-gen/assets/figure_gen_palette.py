@@ -8,17 +8,15 @@ hard-coding its own colours, line widths, or marker sizes.
 """
 
 # --------------------------------------------------------------------------
-# Core palette: pale series fills with pure black outlines
+# Core duo-tone palette: pale fill with a matching mid-tone edge
 # --------------------------------------------------------------------------
-INK = "#000000"
-
 PAIRS = {
-    "blue":   {"fill": "#DCE9F7", "edge": INK},
-    "orange": {"fill": "#FDEBD9", "edge": INK},
-    "green":  {"fill": "#DCF0DC", "edge": INK},
-    "purple": {"fill": "#EFE2FB", "edge": INK},
-    "grey":   {"fill": "#E8E8E8", "edge": INK},
-    "red":    {"fill": "#FBE0E2", "edge": INK},
+    "blue":   {"fill": "#DCE9F7", "edge": "#2F70B7"},
+    "orange": {"fill": "#FDEBD9", "edge": "#CD832E"},
+    "green":  {"fill": "#DCF0DC", "edge": "#4F9B5F"},
+    "purple": {"fill": "#EFE2FB", "edge": "#8B5FBF"},
+    "grey":   {"fill": "#E8E8E8", "edge": "#7F7F7F"},
+    "red":    {"fill": "#FBE0E2", "edge": "#C0323F"},
 }
 
 # Original sampled values retained for traceability. Use PAIRS for output.
@@ -46,31 +44,32 @@ MARKERS = {
 
 # --------------------------------------------------------------------------
 # Pastel scatter palette for volcano, MA, PCA, and UMAP panels.
-# Pale fills and thin black outlines remain visible on white.
+# Pale fills and thin mid-tone edges remain visible on white.
 # --------------------------------------------------------------------------
 PASTELS = {
-    "blue":   {"fill": "#AFDAF5", "edge": INK},
-    "yellow": {"fill": "#FCF0C4", "edge": INK},
-    "green":  {"fill": "#CCF7CC", "edge": INK},
-    "purple": {"fill": "#EBD2FB", "edge": INK},
-    "grey":   {"fill": "#D4D4D4", "edge": INK},
-    "red":    {"fill": "#FFB3B8", "edge": INK},
+    "blue":   {"fill": "#AFDAF5", "edge": "#5B9BD5"},
+    "yellow": {"fill": "#FCF0C4", "edge": "#EED243"},
+    "green":  {"fill": "#CCF7CC", "edge": "#7FC986"},
+    "purple": {"fill": "#EBD2FB", "edge": "#B98AE0"},
+    "grey":   {"fill": "#D4D4D4", "edge": "#9A9A9A"},
+    "red":    {"fill": "#FFB3B8", "edge": "#C0323F"},
 }
 
 # --------------------------------------------------------------------------
 # SERIES: fixed fill/edge pairs for the standard project groups.
-# Use SERIES[name]["fill"] and ["edge"] with 0.25 pt point edges.
+# Use SERIES[name]["fill"] and ["edge"] with 0.25 pt point edges. Black is
+# reserved for labelled subgroups such as ERM and MitoM.
 # --------------------------------------------------------------------------
 SERIES = {
     "green":   PASTELS["green"],
-    "magenta": {"fill": "#EFA3D2", "edge": INK},
+    "magenta": {"fill": "#EFA3D2", "edge": "#B23A8F"},
     "blue":    PASTELS["blue"],
     "red":     PASTELS["red"],
     "yellow":  PASTELS["yellow"],
     "purple":  PASTELS["purple"],
-    "orange":  {"fill": "#FCD9B8", "edge": INK},
-    "teal":    {"fill": "#AEE7DF", "edge": INK},
-    "brown":   {"fill": "#E3D0BF", "edge": INK},
+    "orange":  {"fill": "#FCD9B8", "edge": "#D08A3A"},
+    "teal":    {"fill": "#AEE7DF", "edge": "#3E9C8C"},
+    "brown":   {"fill": "#E3D0BF", "edge": "#8A6A4B"},
     "grey":    PASTELS["grey"],
 }
 
@@ -162,7 +161,8 @@ SIG = {
 # Heatmap recipe for z-score matrices
 # --------------------------------------------------------------------------
 HEATMAP = {
-    # Preserve the measured blue/white/yellow ramp for data fills.
+    # The ramp uses the two scatter edge colours so heatmaps and scatter
+    # markers occupy the same colour family.
     "stops": ["#5B9BD5", "#8FBBE4", "#C3DAEE", "#FFFFFF",
               "#F6EFC3", "#F3E383", "#EED243"],
     "vmin": -1.5,
@@ -182,11 +182,11 @@ HEATMAP = {
 # Text and rule colours
 # --------------------------------------------------------------------------
 TEXT = {
-    "primary": INK,    # axis titles, tick labels, annotations
-    "label": INK,      # compact tick / axis labels
-    "secondary": INK,  # caption under the axis
-    "value": INK,      # per-bar value labels
-    "axis_line": INK,  # baseline of the ranked-bar panel
+    "primary": "#000000",    # axis titles, tick labels, annotations
+    "label": "#202020",      # compact tick / axis labels
+    "secondary": "#404040",  # caption under the axis
+    "value": "#555555",      # per-bar value labels
+    "axis_line": "#555555",  # grey baseline of the ranked-bar panel
 }
 
 # --------------------------------------------------------------------------
@@ -247,8 +247,6 @@ SVG = {
     },
 }
 
-SIGNIFICANCE_LINESTYLE = {True: "-", False: (0, SVG["dash_pt"])}
-
 MM_PER_PT = 25.4 / 72.0
 
 
@@ -263,12 +261,12 @@ def pair(name):
     return p["fill"], p["edge"]
 
 
-def apply_axes_style(ax, frame="L", grid=False, label_color=INK):
+def apply_axes_style(ax, frame="L", grid=False, label_color="black"):
     """Apply one of the three supported axis skeletons.
 
     ``frame="L"`` uses left and bottom spines for bars, boxes, and lines.
     ``frame="box"`` uses all four spines for scatter and correlation plots.
-    ``frame="none"`` hides the spines for the ranked-bar baseline style.
+    ``frame="none"`` hides the spines for the ranked-bar grey-baseline style.
     """
     for side in ("top", "right", "left", "bottom"):
         ax.spines[side].set_visible(frame != "none")

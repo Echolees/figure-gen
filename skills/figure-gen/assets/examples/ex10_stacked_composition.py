@@ -1,6 +1,6 @@
 """ex10 - cell-composition stacked bars (34.5 x 65 mm).
 
-Rules exercised: L-frame, four pastel categories, 0.5 pt black outlines around
+Rules exercised: L-frame, four pastel categories, 0.5 pt white separators between
 segments, direct percentage labels for the dominant class, compact right-aligned
 legend strip under the axis.
 """
@@ -38,7 +38,7 @@ x = np.arange(len(conditions))
 bottom = np.zeros(len(conditions))
 for (name, pastel), row in zip(classes, parts):
     ax.bar(x, row, bottom=bottom, width=bar_w, facecolor=pastel["fill"],
-           edgecolor=fp.INK, linewidth=LW, label=name)
+           edgecolor="white", linewidth=LW, label=name)
     for xi, (b, v) in enumerate(zip(bottom, row)):
         if v >= 12:
             ax.text(xi, b + v / 2, "%.0f" % v, ha="center", va="center", fontsize=FS)

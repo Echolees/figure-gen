@@ -73,13 +73,13 @@ figure-gen/
 
 | Item | Required value |
 |---|---|
-| Default stroke | **Pure black (`#000000`), 0.5 pt** for axes, ticks, bars, boxes, error bars, dashes, legend frames, cell outlines, and bars |
+| Default stroke | **0.5 pt** for axes, ticks, bars, boxes, error bars, dashes, legend frames, cell outlines, and bars |
 | Scatter marker edge | **0.25 pt** for volcano, MA, PCA, UMAP, and dispersion markers |
-| Type | **Pure black (`#000000`), Arial 8 pt / 10 pt**; 8 pt for ticks, legends, notes, captions, and value labels; 10 pt for axis titles and key statistics |
+| Type | **Arial 8 pt / 10 pt**; 8 pt for ticks, legends, notes, captions, and value labels; 10 pt for axis titles and key statistics |
 | Canvas | **65 x 65 mm** first; use 130 x 130 mm for 2-4 panels and 195 x 195 mm for 5-9 panels; for overflow keep one side at 65 mm |
 | Bar geometry | 4.5 mm bar width, 1.5 mm between bars/groups, 0.7 mm inside a pair, 1.5 mm to each axis end, 6.0 mm horizontal row pitch |
 | Box geometry | The same 4.5 mm width and bar spacers; canvas width follows the boxes |
-| Scatter | Low-saturation pastel fill with a black outline; alpha 0.45-0.85 only for dense clouds; marker areas 16 / 10 / 4 pt^2 |
+| Scatter | Low-saturation pastel fill with a mid-tone edge; alpha 0.45-0.85 only for dense clouds; marker areas 16 / 10 / 4 pt^2 |
 | Dot plots | Marker area 12-50 pt^2 mapped from Count; three-step size legend; at least 12% x-axis head-room |
 | Heatmap | Blue-white-yellow ramp, adaptive +/- range, no cell separators, rotated sample labels below the matrix, no group strip, horizontal colour bar matching the matrix width |
 | Significance | A 0.5 pt rule spanning the bars actually compared, star anchored on glyph ink, no end stubs, error bars above jittered points |
@@ -109,7 +109,7 @@ There are 20 runnable templates:
 | `ex11_bar_vs_control.py` | 38.5 x 65 | Bars versus control |
 | `ex12_bar_pairwise.py` | 40.5 x 65 | Selected pairwise comparisons |
 | `ex13_bar_ranked.py` | 56 x 65 | Ranked horizontal bars |
-| `ex14_ranked_significance_outline.py` | 74.9 x 81.5 | Direction by fill, significance by solid or dashed black outlines |
+| `ex14_ranked_significance_outline.py` | 74.9 x 81.5 | Direction by fill, significance by edge |
 | `ex15_direction_counts.py` | 71.5 x 59.5 | Stacked direction counts |
 | `ex16_bar_grid.py` | 238 x 227.1 | Horizontal-bar small multiples |
 | `ex17_box_grid.py` | 110.1 x 123.2 | Box-plot small multiples |
@@ -152,7 +152,6 @@ The checker rejects:
 - non-Arial font stacks;
 - missing physical dimensions or a stretched viewBox;
 - embedded raster images or filters;
-- non-black text or visible strokes;
 - text split into sibling line objects or per-character coordinate lists;
 - empty figures;
 - literal format strings in labels;

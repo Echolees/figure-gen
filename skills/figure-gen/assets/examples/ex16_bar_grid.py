@@ -8,7 +8,7 @@ Rules exercised:
   whole figure inside 1:2 ... 2:1, take the one closest to square;
 * panel titles wrap on word boundaries (max 3 lines) and every wrapped line
   stays inside its column - a long title must not widen the canvas;
-* one shared x-axis title, per-panel value labels, no titles.
+* one shared x-axis title, per-panel value labels in #555555, no titles.
 """
 
 import math
@@ -90,15 +90,15 @@ for i, (title, labels, values) in enumerate(PANELS):
                 edgecolor=pastel["edge"], linewidth=LW, zorder=3)
         ax.text(val + (0.02 * span if val >= 0 else -0.02 * span), yi,
                 "%+.1f" % val, ha="left" if val >= 0 else "right", va="center",
-                fontsize=FS, color=fp.INK)
-    ax.axvline(0, color=fp.INK, lw=LW, zorder=2)
+                fontsize=FS, color="#555555")
+    ax.axvline(0, color="#555555", lw=LW, zorder=2)
     ax.set_xlim(-span, span)
     ax.set_ylim(*ylim)
     ax.set_yticks(list(ypos))
     ax.set_yticklabels(labels, fontsize=FS)
     for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
-    ax.spines["bottom"].set_color(fp.INK)
+    ax.spines["bottom"].set_color("#555555")
     ax.spines["bottom"].set_linewidth(LW)
     ax.tick_params(axis="x", direction="out", length=2.8, width=LW, labelsize=FS, pad=2.0)
     ax.tick_params(axis="y", length=0, pad=1.5)

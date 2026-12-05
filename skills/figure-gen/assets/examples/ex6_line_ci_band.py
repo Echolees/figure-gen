@@ -19,19 +19,19 @@ LW = fp.SVG["stroke_pt"]
 
 time = np.array([0, 2, 6, 12, 24, 48])
 series = {
-    "WT": (fp.PASTELS["blue"], "-", "o", np.array([1.00, 0.96, 0.88, 0.71, 0.52, 0.38])),
-    "Mut": (fp.PASTELS["yellow"], "--", "s", np.array([1.00, 1.02, 1.00, 0.94, 0.86, 0.79])),
+    "WT": (fp.PASTELS["blue"], np.array([1.00, 0.96, 0.88, 0.71, 0.52, 0.38])),
+    "Mut": (fp.PASTELS["yellow"], np.array([1.00, 1.02, 1.00, 0.94, 0.86, 0.79])),
 }
 
 fig = ft.new_figure(65, 65)
 ax = ft.panel(fig, 65, 65, left=13, bottom=14, width=47, height=45)
 
-for name, (pastel, linestyle, marker, mean) in series.items():
+for name, (pastel, mean) in series.items():
     err = rng.uniform(0.03, 0.07, mean.size)
     ax.fill_between(time, mean - err, mean + err, facecolor=pastel["fill"],
                     linewidth=0, zorder=1)
-    ax.plot(time, mean, color=fp.INK, linestyle=linestyle, lw=LW, zorder=3,
-            marker=marker, markersize=3.2, markerfacecolor=pastel["fill"],
+    ax.plot(time, mean, color=pastel["edge"], lw=LW, zorder=3,
+            marker="o", markersize=3.2, markerfacecolor=pastel["fill"],
             markeredgecolor=pastel["edge"], markeredgewidth=LW)
     ax.annotate(name, (time[-1], mean[-1]), xytext=(4, 0), textcoords="offset points",
                 fontsize=8, va="center", ha="left", color="black")
