@@ -9,6 +9,7 @@ import os
 import sys
 
 import numpy as np
+from scipy.stats import spearmanr
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 
@@ -28,7 +29,7 @@ base = rng.normal(0, 1, (60, len(labels)))
 base[:, 1] += 0.8 * base[:, 0]
 base[:, 3] += 0.6 * base[:, 2]
 base[:, 6] += 0.7 * base[:, 5]
-r = np.corrcoef(base, rowvar=False)
+r = spearmanr(base, axis=0).statistic
 
 fig = ft.new_figure(65, 65)
 ax = ft.panel(fig, 65, 65, left=20, bottom=18, width=39, height=39)
@@ -58,7 +59,7 @@ axcb.set_xticklabels(["-1", "0", "+1"])
 axcb.tick_params(axis="x", length=2.8, width=LW, labelsize=FS, pad=1.5)
 for side in axcb.spines.values():
     side.set_linewidth(LW)
-axcb.text(-0.03, 0.5, "Correlation $r$", transform=axcb.transAxes, fontsize=FS,
+axcb.text(-0.03, 0.5, "Spearman $\\rho$", transform=axcb.transAxes, fontsize=FS,
           ha="right", va="center")
 
 ft.save(fig, os.path.join(OUT, "ex9_correlation_matrix"))

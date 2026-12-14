@@ -2,6 +2,18 @@
 
 All notable changes to figure-gen are documented here.
 
+## 2026-12-14
+
+- Fit vertical bars and enrichment panels to their content. Keep bar widths and
+  group spacing fixed, and grow only the rows that need extra label space.
+- Compute annotation positions in physical units and report stacks that cannot fit.
+- Derive example summaries and statistical labels from the plotted observations,
+  handle tied events and censoring, and keep module totals aligned after sorting.
+- Preserve the reading order and positions of math labels in editable SVG text.
+- Validate text, layout and legend placement before publishing. Restore the
+  previous SVG if replacing its companion PNG fails.
+- Add eight regression tests and refresh the previews for the 20 examples.
+
 ## 2026-10-30
 
 - Preserved each source Matplotlib label as one continuous SVG `<text>` object

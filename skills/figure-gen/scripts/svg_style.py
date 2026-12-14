@@ -277,7 +277,8 @@ def audit(path):
             if declared is not None:
                 pt = to_pt(declared, canvas, "font-size")
                 if pt is not None:
-                    bucket = script_hist if script_run else font_hist
+                    is_script = script_run and any(abs(pt - 0.7 * base) < 1e-5 for base in FONT_SIZES_PT)
+                    bucket = script_hist if is_script else font_hist
                     bucket[round(pt, 4)] = bucket.get(round(pt, 4), 0) + 1
             elif tag == "text" and not any(
                     (style_dict(c.get("style")).get("font-size")
@@ -394,7 +395,7 @@ def fix(path, out_path):
             canvas_unit = style_dict("x:" + value).get("x", value)
             if prop == "stroke-width":
                 pt = to_pt(canvas_unit, canvas, prop)
-                if pt is not None and abs(pt - STROKE_PT) > 1e-6:
+                if pt is not None and all(abs(pt - w) > 1e-6 for w in STROKES_PT):
                     changes["stroke-width"] += 1
                     return "%s:%s" % (prop, "%.4g" % canvas.user(STROKE_PT))
             elif prop == "font-size":
@@ -432,7 +433,8 @@ def fix(path, out_path):
             script_run = (tag == "tspan" and
                           (el.get("dy") is not None or el.get("y") is not None
                            or "baseline-shift" in inline))
-            if script_run and fs:
+            # A scalar y also starts an ordinary line or a change of style.
+            if script_run and fs and fs < min(FONT_SIZES_PT):
                 base = nearest_font(fs / 0.7)
                 target = base * 0.7
                 on_spec_size = abs(fs - target) < 1e-6
@@ -470,7 +472,7 @@ def fix(path, out_path):
                 and not stroke_hidden):
             current = props.get("stroke-width")
             pt = 1.0 / canvas.units_per_pt if current is None else to_pt(current, canvas, "stroke-width")
-            if pt is not None and abs(pt - STROKE_PT) > 1e-6:
+            if pt is not None and all(abs(pt - w) > 1e-6 for w in STROKES_PT):
                 set_prop(el, "stroke-width", "%.4g" % canvas.user(STROKE_PT))
                 changes["stroke-width"] += 1
         if props.get("font-size") is not None:

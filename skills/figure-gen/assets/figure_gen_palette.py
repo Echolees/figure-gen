@@ -73,12 +73,16 @@ SERIES = {
     "grey":    PASTELS["grey"],
 }
 
+# Scatter markers in volcano, MA, PCA, and dispersion plots carry a 0.25 pt
+# edge. This is the only documented exception to the 0.5 pt house stroke.
+SCATTER_LW_PT = 0.25
+
 # Scatter marker areas are in pt^2.
 SCATTER = {
     "s_few": 16,        # <= ~50 points (PCA, UMAP)
     "s_sig": 10,        # highlighted subset of a dense cloud
     "s_ns": 4,          # dense background cloud
-    "edge_lw": 0.5,
+    "edge_lw": SCATTER_LW_PT,
     # Dense clouds overlap. Opacity is an explicit exception for scatter panels;
     # it prevents thousands of markers from merging into a solid block.
     "alpha_sig": 0.70,
@@ -136,10 +140,6 @@ def box_slot_mm(n_series=2):
             + max(n_series - 1, 0) * BOX["inner_gap_mm"]
             + BOX["slot_gap_mm"])
 
-
-# Scatter markers in volcano, MA, PCA, and dispersion plots carry a 0.25 pt
-# edge. This is the only documented exception to the 0.5 pt house stroke.
-SCATTER_LW_PT = 0.25
 
 # Default order for categorical colours. Every pair comes from SERIES or
 # PASTELS; never introduce an ad-hoc hex value in a figure script.

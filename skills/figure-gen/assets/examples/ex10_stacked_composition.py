@@ -1,4 +1,4 @@
-"""ex10 - cell-composition stacked bars (34.5 x 65 mm).
+"""ex10 - cell-composition stacked bars.
 
 Rules exercised: L-frame, four pastel categories, 0.5 pt white separators between
 segments, direct percentage labels for the dominant class, compact right-aligned
@@ -27,12 +27,11 @@ parts = np.array([[54, 68, 61],
                   [8, 6, 7]], dtype=float)
 parts = parts / parts.sum(axis=0, keepdims=True) * 100
 
-fig = ft.new_figure(65, 65)
-# bar-chart canvas rule: vertical side 65 mm, width = gutter + fixed-geometry panel
+# Stage at 65 mm and fit the final height after drawing all labels and keys.
 panel_w, bar_w, _, xlim = ft.bar_geometry(len(conditions))
 W, H = 13 + panel_w + 2, 65.0
 fig = ft.new_figure(W, H)
-ax = ft.panel(fig, W, H, left=13, bottom=18, width=panel_w, height=38)
+ax = ft.panel(fig, W, H, left=13, bottom=20, width=panel_w, height=fp.BAR["panel_height_mm"])
 
 x = np.arange(len(conditions))
 bottom = np.zeros(len(conditions))
@@ -55,9 +54,9 @@ ax.set_yticks([0, 25, 50, 75, 100])
 ft.finish(ax, frame="L")
 
 # 4 classes on a 34.5 mm-wide canvas: wrap into two right-aligned rows
-ft.legend_rows(fig, W, H, right_mm=W - 2.0, bottom_mm=3.0,
+ft.legend_rows(fig, W, H, right_mm=W - 2.0, bottom_mm=2.0,
                rows=[[(name, pastel) for name, pastel in classes[:2]],
                      [(name, pastel) for name, pastel in classes[2:]]],
                fontsize=FS)
 
-ft.save(fig, os.path.join(OUT, "ex10_stacked_composition"))
+ft.save(fig, os.path.join(OUT, "ex10_stacked_composition"), fit_bar_height=True)

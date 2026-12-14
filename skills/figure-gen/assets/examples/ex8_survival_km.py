@@ -9,6 +9,7 @@ import os
 import sys
 
 import numpy as np
+from scipy import stats
 from matplotlib.lines import Line2D
 
 sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
@@ -31,22 +32,31 @@ def simulate(n, event_scale, censor_scale):
 
 
 def km(observed, is_event):
-    order = np.argsort(observed)
-    t, ev = observed[order], is_event[order]
-    at_risk = len(t) - np.arange(len(t))
-    step = np.where(ev, 1.0 - 1.0 / at_risk, 1.0)
-    surv = np.cumprod(step)
-    return np.concatenate([[0.0], t]), np.concatenate([[1.0], surv]), t, ev, surv
+    """Evaluate the product limit once per time with all tied subjects at risk."""
+    observed = np.asarray(observed, dtype=float)
+    is_event = np.asarray(is_event)
+    if (observed.ndim != 1 or not observed.size or observed.shape != is_event.shape
+            or not np.all(np.isfinite(observed)) or np.any(observed < 0)
+            or not np.all(np.isin(is_event, [0, 1]))):
+        raise ValueError("Expected matching nonnegative times and binary event flags")
+    order = np.argsort(observed, kind="stable")
+    t, ev = observed[order], is_event[order].astype(bool)
+    times, first, counts = np.unique(t, return_index=True, return_counts=True)
+    deaths = np.add.reduceat(ev.astype(int), first)
+    surv = np.cumprod(1.0 - deaths / (len(t) - first))
+    return np.r_[0.0, times], np.r_[1.0, surv], t, ev, np.repeat(surv, counts)
 
 
 fig = ft.new_figure(65, 65)
 ax = ft.panel(fig, 65, 65, left=13, bottom=30, width=44, height=28)
 
 risk = {}
+samples = []
 for name, pastel, ev_scale, cs in (("Ctrl", fp.PASTELS["blue"], 26.0, 40.0),
                                    ("Mut", fp.PASTELS["yellow"], 42.0, 40.0)):
     observed, is_event = simulate(22, ev_scale, cs)
     t, s, tt, ev, surv = km(observed, is_event)
+    samples.append(stats.CensoredData.right_censored(tt, ~ev))
     ax.step(t, s, where="post", color=pastel["edge"], lw=LW, zorder=3)
     cens_t, cens_s = tt[~ev], surv[~ev]
     ax.plot(cens_t, cens_s, linestyle="none", marker="|", markersize=3.2,
@@ -61,7 +71,7 @@ ax.set_ylim(0, 1.02)
 X_PAD = 7.0
 ax.set_xlim(-X_PAD, TIMES[-1] + X_PAD)
 ax.set_ylim(0, 1.02)
-ax.set_xticks([0, 30, 60, 90])
+ax.set_xticks(TIMES)
 ax.set_yticks([0, 0.5, 1.0])
 ft.finish(ax, frame="L")
 
@@ -72,7 +82,9 @@ handles = [Line2D([], [], color=p["edge"], lw=LW, label=n)
 ax.legend(handles=handles, loc="upper right", frameon=False, fontsize=FS,
           handlelength=1.4, handletextpad=0.5, labelspacing=0.35, borderpad=0.2,
           borderaxespad=0.3)
-ax.text(0.975, 0.68, "$p$ = 0.024", transform=ax.transAxes, fontsize=10,
+pvalue = stats.logrank(*samples).pvalue
+p_label = f"$p$ = {pvalue:.3g}" if np.isfinite(pvalue) else "$p$ unavailable"
+ax.text(0.975, 0.68, p_label, transform=ax.transAxes, fontsize=10,
         ha="right", va="top")
 
 # three-line risk table: equal pitch between every rule and the text row next to

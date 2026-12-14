@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
-from bisect import bisect_left
 from copy import deepcopy
+from functools import lru_cache
 from pathlib import Path
 
 SVG_NS = "http://www.w3.org/2000/svg"
@@ -51,105 +51,92 @@ def _first_float(value: str | None, default: float = 0.0) -> float:
         return default
 
 
-def _tspan_run(tspan: ET.Element) -> dict[str, object] | None:
-    if len(tspan):
-        return None
-    text_value = tspan.text or ""
-    if not text_value:
-        return None
-    return {
-        "element": tspan,
-        "text": text_value,
-        "x": [_first_float(item) for item in _position_items(tspan.attrib.get("x", "0"))],
-        "y": _first_float(tspan.attrib.get("y"), 0.0),
-        "style": tspan.attrib.get("style", ""),
-        "anchor": tspan.attrib.get("text-anchor"),
-    }
+def _plain(text):
+    return text.replace("\xa0", " ").replace("\u2212", "-").strip()
 
 
-def _append_run(target: list[dict[str, object]], run: dict[str, object]) -> None:
-    if target and target[-1]["style"] == run["style"] and abs(float(target[-1]["y"]) - float(run["y"])) < 1e-4:
-        target[-1]["text"] = str(target[-1]["text"]) + str(run["text"])
-        target[-1]["x"] = list(target[-1]["x"]) + list(run["x"])
-    else:
-        target.append(run)
+@lru_cache(maxsize=512)
+def _math_label(source):
+    """Recover reading order independently of the SVG backend's grouping by style."""
+    import matplotlib
+    from matplotlib.mathtext import MathTextParser
+    with matplotlib.rc_context(fname=str(Path(__file__).with_name("figure_gen_style.mplstyle"))):
+        glyphs = MathTextParser("path").parse(source, dpi=72).glyphs
+    return "".join(chr(g[2]) for g in glyphs)
 
 
-def _reflow_math_text(text: ET.Element) -> bool:
-    """Turn per-glyph mathtext runs into flowing text with inline sub/superscripts."""
-    runs = [_tspan_run(child) for child in list(text) if child.tag == SVG_TSPAN]
-    if not runs or any(run is None for run in runs):
+def _math_sources(root):
+    for group in root.iter(SVG_G):
+        source = None
+        for child in group:
+            if child.tag is ET.Comment:
+                source = (child.text or "").strip()
+            elif source:
+                text = next(child.iter(SVG_TEXT), None)
+                if text is not None and "$" in source:
+                    yield text, source
+                source = None
+
+
+def _reflow_math_text(text, source=None):
+    """Undo style grouping, then keep one editable span per contiguous run.
+
+    A scalar origin per run retains MathText's exact sub/superscript baselines,
+    including scripts at the end of a label or both scripts on the same base.
+    """
+    spans = list(text)
+    if not spans or any(t.tag != SVG_TSPAN or len(t) for t in spans):
         return False
-    runs = [run for run in runs if run is not None]
-    y_weights: dict[float, int] = {}
-    for run in runs:
-        key = round(float(run["y"]), 4)
-        y_weights[key] = y_weights.get(key, 0) + len(str(run["text"]))
-    primary_y = max(y_weights, key=y_weights.get)
-
-    primary: list[dict[str, object]] = []
-    secondary: list[dict[str, object]] = []
-    for run in sorted(runs, key=lambda item: float(item["x"][0]) if item["x"] else 0.0):
-        if abs(float(run["y"]) - primary_y) < 1e-3:
-            _append_run(primary, run)
-        else:
-            secondary.append(run)
-    if not primary:
+    if not all(t.get("x") and t.get("y") for t in spans):
         return False
-
-    events: list[tuple[int, int, dict[str, object]]] = []
-    for run_index, run in enumerate(primary):
-        for sub in secondary:
-            sub_x = float(sub["x"][0]) if sub["x"] else 0.0
-            if float(run["x"][0]) <= sub_x <= float(run["x"][-1]) + 1e-3:
-                text_len = len(str(run["text"]))
-                x_values = list(run["x"])
-                insert_at = bisect_left(x_values, sub_x) if len(x_values) == text_len else text_len
-                events.append((run_index, insert_at, sub))
-                break
-
-    by_run: dict[int, list[tuple[int, dict[str, object]]]] = {}
-    for run_index, insert_at, sub in events:
-        by_run.setdefault(run_index, []).append((insert_at, sub))
-
-    rebuilt: list[ET.Element] = []
-    for run_index, run in enumerate(primary):
-        content = str(run["text"])
-        cursor = 0
-        for insert_at, sub in sorted(by_run.get(run_index, []), key=lambda item: item[0]):
-            insert_at = min(max(insert_at, cursor), len(content))
-            if insert_at > cursor:
-                segment = ET.Element(SVG_TSPAN, {XML_SPACE: "preserve"})
-                if run["style"]:
-                    segment.set("style", str(run["style"]))
-                segment.text = content[cursor:insert_at]
-                rebuilt.append(segment)
-            shifted = ET.Element(SVG_TSPAN, {XML_SPACE: "preserve"})
-            if sub["style"]:
-                shifted.set("style", str(sub["style"]))
-            shifted.set("baseline-shift", "sub" if float(sub["y"]) > primary_y else "super")
-            shifted.set("dy", "0")
-            shifted.text = str(sub["text"])
-            rebuilt.append(shifted)
-            cursor = insert_at
-        if cursor < len(content):
-            segment = ET.Element(SVG_TSPAN, {XML_SPACE: "preserve"})
-            if run["style"]:
-                segment.set("style", str(run["style"]))
-            segment.text = content[cursor:]
-            rebuilt.append(segment)
-
-    if not rebuilt:
+    if text.get(XML_SPACE) == "preserve" and all(len(_position_items(t.get("x"))) == 1 for t in spans):
         return False
-    if text.attrib.get("x") is None and text.attrib.get("y") is None and primary[0]["x"]:
-        rebuilt[0].set("x", str(primary[0]["x"][0]))
-        rebuilt[0].set("y", str(primary_y))
-    for child in list(text):
-        if child.tag == SVG_TSPAN:
-            text.remove(child)
+    glyphs = []
+    for t in spans:
+        chars = t.text or ""
+        xs = _position_items(t.get("x"))
+        ys = _position_items(t.get("y"))
+        if len(ys) == 1:
+            ys *= len(xs)
+        if len(xs) == 1 and len(chars) > 1:
+            # Some backends already emit continuous words with one origin.
+            chars = [chars]
+        if len(xs) != len(chars) or len(ys) != len(chars):
+            raise ValueError("Ambiguous SVG glyph coordinates for %r" % source)
+        for x, y, char in zip(xs, ys, chars):
+            glyphs.append((float(x), float(y), char, t.get("style", "")))
+    if not glyphs:
+        return False
+    glyphs.sort(key=lambda g: g[0])
+    expected = _math_label(source) if source else "".join(g[2] for g in glyphs)
+    if _plain("".join(g[2] for g in glyphs)) != _plain(expected):
+        # Simultaneous superscripts and subscripts overlap horizontally.
+        # Use the parser's reading order, retaining each glyph's own origin.
+        pending = glyphs.copy()
+        glyphs = []
+        for char in expected.replace("\xa0", " "):
+            i = next((i for i, g in enumerate(pending) if g[2].replace("\xa0", " ") == char), None)
+            if i is None:
+                raise ValueError("SVG glyphs disagree with the math label %r" % source)
+            glyphs.append(pending.pop(i))
+        if pending:
+            raise ValueError("Extra SVG glyphs for %r" % source)
+
+    text[:] = []
+    text.text = None
     text.set(XML_SPACE, "preserve")
-    for child in rebuilt:
-        text.append(child)
+    last = None
+    for x, y, char, style in glyphs:
+        key = (round(y, 4), style)
+        if last != key:
+            run = ET.SubElement(text, SVG_TSPAN, {XML_SPACE: "preserve", "x": f"{x:.6f}", "y": f"{y:.6f}"})
+            if style:
+                run.set("style", style)
+            run.text = ""
+            last = key
+        run.text += char
+    if _plain("".join(text.itertext())) != _plain(expected):
+        raise ValueError("Math label changed during SVG normalization: %r" % source)
     return True
 
 
@@ -201,8 +188,8 @@ def _line_tspans(container: tuple[ET.Element, ET.Element | None]) -> list[ET.Ele
     tspans = [deepcopy(child) for child in text if child.tag == SVG_TSPAN]
     if tspans:
         for tspan in tspans:
-            if not tspan.attrib.get("style") and text_style:
-                tspan.set("style", text_style)
+            if text_style:
+                tspan.set("style", text_style + "; " + tspan.get("style", ""))
             if text.attrib.get("text-anchor") and not tspan.attrib.get("text-anchor"):
                 tspan.set("text-anchor", text.attrib["text-anchor"])
         return tspans
@@ -231,19 +218,20 @@ def _merge_text_group(group: ET.Element) -> bool:
         tspans = _line_tspans(container)
         if not tspans:
             continue
-        first = tspans[0]
-        first_x = _first_float(first.attrib.get("x"), 0.0)
-        first_y = _first_float(first.attrib.get("y"), 0.0)
-        first.set("x", str(origin[0] + first_x))
-        first.set("y", str(origin[1] + first_y))
-        for tspan in tspans[1:]:
-            for attribute in POSITION_ATTRIBUTES:
-                tspan.attrib.pop(attribute, None)
-        for tspan in tspans:
+        for j, tspan in enumerate(tspans):
+            for k, attr in enumerate(("x", "y")):
+                if j == 0 or attr in tspan.attrib:
+                    tspan.set(attr, str(origin[k] + _first_float(tspan.get(attr))))
+            tspan.tail = None
             merged.append(tspan)
     if len(merged) == 0:
         return False
-    for child in children:
+    lines = ["".join(t.itertext()) for t, _ in containers]
+    if _plain("".join(merged.itertext())) != _plain("".join(lines)):
+        raise ValueError("Multiline SVG label changed during normalization")
+    if any(child.tag is ET.Comment for child in group):
+        merged.set("aria-label", "\n".join(lines))
+    for child in list(group):
         group.remove(child)
     group.append(merged)
     return True
@@ -251,8 +239,9 @@ def _merge_text_group(group: ET.Element) -> bool:
 
 def _reflow_text_elements(root: ET.Element) -> int:
     changed = 0
+    sources = dict(_math_sources(root))
     for text in root.iter(SVG_TEXT):
-        if _reflow_math_text(text):
+        if _reflow_math_text(text, sources.get(text)):
             changed += 1
     return changed
 
@@ -277,9 +266,24 @@ def _merge_multiline_labels(root: ET.Element) -> int:
 
 
 def inspect_svg_text(path: str | Path) -> list[str]:
-    tree = ET.parse(path)
+    tree = ET.parse(path, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True)))
     root = tree.getroot()
     issues: list[str] = []
+    for text, source in _math_sources(root):
+        actual = _plain("".join(text.itertext()))
+        expected = _plain(_math_label(source))
+        # Older normalized multiline groups retain just the first math comment.
+        if actual != expected and actual.startswith(expected):
+            lines = [t for t in text if t.get("x") is not None and t.get("y") is not None]
+            if len(lines) > 1 and abs(_first_float(lines[-1].get("y")) - _first_float(lines[0].get("y"))) > 7:
+                continue
+        if actual != expected:
+            issues.append(f"math label {source!r} was exported as {actual!r}")
+    for text in root.iter(SVG_TEXT):
+        if text.get("aria-label") and text.get(XML_SPACE) == "preserve":
+            label = text.get("aria-label").replace("\n", "")
+            if _plain("".join(text.itertext())) != _plain(label):
+                issues.append(f"multiline label differs from {label!r}")
     for element in root.iter():
         if element.tag not in (SVG_TEXT, SVG_TSPAN):
             continue
@@ -302,7 +306,7 @@ def inspect_svg_text(path: str | Path) -> list[str]:
             same_y = _first_float(previous.attrib.get("y"), 0.0) == _first_float(current.attrib.get("y"), 0.0)
             previous_text = previous.text or ""
             current_text = current.text or ""
-            if same_style and same_y and previous_text and current_text and len(previous_text) == 1 and len(current_text) == 1:
+            if same_style and same_y and current.get("x") is None and previous_text and current_text and len(previous_text) == 1 and len(current_text) == 1:
                 issues.append("adjacent per-character tspans were not reflowed")
                 break
     return issues

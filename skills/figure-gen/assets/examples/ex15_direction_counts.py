@@ -24,22 +24,21 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 LW = fp.SVG["stroke_pt"]
 FS = 8
 
-# module, higher in A, higher in B
-ROWS = [("Module 1", 20, 1), ("Module 2", 13, 0), ("Module 3", 9, 0),
-        ("Module 4", 4, 5), ("Module 5", 1, 6), ("Module 6", 2, 3)]
-ROWS = sorted(ROWS, key=lambda r: r[1] - r[2], reverse=True)   # A side on top
-
-TOTALS = [24, 15, 10, 12, 12, 14]           # genes tested per module
-labels = [r[0] for r in ROWS]
-n_a = [r[1] for r in ROWS]
-n_b = [r[2] for r in ROWS]
-n_ns = [t - a - b for t, (_, a, b) in zip(TOTALS, ROWS)]
+# Keep each total attached to its module through sorting.
+# module, higher in A, higher in B, total tested
+ROWS = [("Module 1", 20, 1, 24), ("Module 2", 13, 0, 15), ("Module 3", 9, 0, 10),
+        ("Module 4", 4, 5, 12), ("Module 5", 1, 6, 12), ("Module 6", 2, 3, 14)]
+ROWS.sort(key=lambda row: row[1] - row[2], reverse=True)
+labels, n_a, n_b, TOTALS = zip(*ROWS)
+n_ns = [total - a - b for _, a, b, total in ROWS]
+if min(*n_a, *n_b, *n_ns) < 0:
+    raise ValueError("Negative module count or total smaller than the sum of A and B")
 
 panel_h, thickness, ylim = ft.hbar_geometry(len(ROWS))
 gutter = max(ft.label_mm(l) for l in labels) + 2.0
-W, H = gutter + 46.0 + 10.0, panel_h + 22.0
+W, H = gutter + 46.0 + 10.0, panel_h + 26.0
 fig = ft.new_figure(W, H)
-ax = ft.panel(fig, W, H, left=gutter, bottom=16.0, width=46.0, height=panel_h)
+ax = ft.panel(fig, W, H, left=gutter, bottom=23.0, width=46.0, height=panel_h)
 
 xmax = max(TOTALS) * 1.34
 ypos = range(len(ROWS))[::-1]
@@ -72,7 +71,7 @@ handles = [Line2D([], [], marker="s", linestyle="none", markersize=5,
            for lab, p in (("higher in A", fp.SERIES["blue"]),
                           ("higher in B", fp.SERIES["magenta"]),
                           ("not significant", fp.SERIES["grey"]))]
-ax.legend(handles=handles, loc="lower right", frameon=False, fontsize=FS, ncol=1,
+fig.legend(handles=handles, loc="lower right", frameon=False, fontsize=FS, ncol=2,
           handletextpad=0.4, labelspacing=0.25, borderpad=0.2,
-          bbox_to_anchor=(1.02, -0.04))
+          bbox_to_anchor=(0.98, 0.02))
 ft.save(fig, os.path.join(OUT, "ex15_direction_counts"))

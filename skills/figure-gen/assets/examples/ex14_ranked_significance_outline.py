@@ -40,7 +40,7 @@ W, H = gutter + 46.0 + 10.0, panel_h + 20.0
 fig = ft.new_figure(W, H)
 ax = ft.panel(fig, W, H, left=gutter, bottom=14.0, width=46.0, height=panel_h)
 
-span = max(abs(v) for v in values) * 1.30
+span = max(abs(v) for v in values) * 1.46
 ypos = range(len(SETS))[::-1]
 for yi, (label, value, fdr) in zip(ypos, SETS):
     pastel = fp.SERIES["blue"] if value >= 0 else fp.SERIES["magenta"]

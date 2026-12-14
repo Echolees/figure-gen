@@ -20,7 +20,8 @@ fill, edge = fp.pair("blue")
 labels = ["Pathway 1", "Pathway 2", "Pathway 3", "Pathway 4",
           "Pathway 5", "Pathway 6"]
 values = np.array([1.95, 1.72, 1.56, 1.41, 1.30, 1.18])
-stars = ["***", "**", "*", "*", "ns", "ns"]
+adjusted_p = [0.0004, 0.004, 0.019, 0.038, 0.14, 0.29]
+stars = [ft.significance(p) for p in adjusted_p]
 y = np.arange(len(labels))[::-1]
 
 # bar-chart canvas rule: vertical side fixed at 65 mm; width = label gutter +

@@ -11,7 +11,7 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
 
 ## Non-negotiables
 
-1. **Vector SVG at the final printed size.** Start at 65 x 65 mm for one panel, 130 x 130 mm
+1. **Vector SVG at the final printed size.** Use rules 9 and 10b for enrichment dot plots and vertical bars. Otherwise start at 65 x 65 mm for one panel, 130 x 130 mm
    for 2-4 panels, and 195 x 195 mm for 5-9 panels. Never rescale an exported SVG afterwards -
    that breaks strokes and text together.
 2. **Every default stroke is 0.5 pt** (axes, ticks, bar edges, error bars, dashed rules, legend
@@ -23,21 +23,21 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
    identified by their axis titles and position.
 4. **Colour comes from `assets/figure_gen_palette.py`** - no ad-hoc hex in a figure script.
    Semantic mapping is fixed across a project: blue = first group / down, yellow = second group /
-   up, green/purple = extra groups, grey = non-significant. No transparency except rule 6.
+   up, green/purple = extra groups, grey = non-significant. Use opacity only for scatter and replicate points as specified below.
 5. **Three axis skeletons only**: L-frame (bars/box/line), full box (scatter/correlation),
    no frame + grey `#555555` baseline (ranked bars). No grid, ticks out, bottom/left only,
    no chart titles, no panel letters - use axis titles and direct annotation. Place any legend
    in the empty corner the data leaves free (never on an axis or on top of points); a table under
    the axis (risk table, counts) is drawn as a three-line table locked to the x-axis ticks.
 6. **Dense scatter (volcano / MA / PCA)**: low-saturation pastel fills with mid-tone 0.25 pt edges
-   and **alpha 0.45-0.85** - the only place opacity is allowed. Marker areas: few points 16 pt^2,
+   and **alpha 0.45-0.85**. Marker areas: few points 16 pt^2,
    highlighted subset 10, background cloud 4.
 7. **Heatmap (z-score)**: ramp built from the two scatter edge colours (`#5B9BD5` -> white ->
    `#EED243`), default `vmin/vmax = +/-1.5` with the adaptive rule in 15, no separators between
    cells (same-colour cell outline kills
    pcolormesh seams), rotated sample labels below the matrix, **no group strip or group names**,
    and a **horizontal colour bar below the labels, exactly as wide as the matrix**.
-8. **Figure size: 65 x 65 mm first.** The reference unit **U = 65 mm** is the footprint of one
+8. **Figure size: 65 x 65 mm first, except for the content-sized layouts in 9 and 10b.** The reference unit **U = 65 mm** is the footprint of one
    panel *including* its axis titles, tick labels, legend and any table under the axis.
    - **Priority 1: 65 x 65 mm** (1:1) for a single panel; 2-4 panels use 130 x 130, 5-9 use
      195 x 195 (each panel keeps the 65 mm footprint).
@@ -46,9 +46,11 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
      heatmap, 100 x 65 for a forest plot, 65 x 195 for a 50-row heatmap.
    - The canvas is always the **smallest rectangle that fits the content** (trim margins, do not
      round up to a "nice" size), and the ratio stays inside 1:2 ... 2:1.
-9. **Enrichment dot plots**: square panels, long category labels in the left gutter (truncated to
-   <=30 characters), dot area 12-50 pt^2 mapped from Count, a 3-step size legend, and >=12%
-   head-room on the x axis so the outermost dot is never clipped.
+9. **Enrichment dot plots.** Read Count and adjusted p from the same record. Use Count
+   for 12-50 pt^2 area and −log10(adjusted p) for x. Set a common linear scale with
+   `ft.dot_limits(all_x)` across comparable panels. Preserve a specified reference range.
+   Start with equal-width squares. Wrap terms at 8 pt, then call `ft.fit_dot_column(fig, panels)`.
+   It adds space locally at wrapped rows. Align the shared legend to the returned right edge (ex3).
 10. **Bar geometry is a constant, never a per-figure choice** (values in `figure_gen_palette.BAR`):
     every vertical bar is **4.5 mm** wide, the spacer between neighbouring bars/groups is
     **1.5 mm**, and two bars inside one group are separated by **0.7 mm**. Horizontal ranked bars
@@ -59,11 +61,11 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     category count (5 categories -> 31.5 mm), the bar width never changes. For grouped bars the
     returned width covers the **outermost bar of every group**; take the bar centres from
     `ft.bar_positions(category, n_series, offset)` rather than hand-rolled offset arithmetic.
-10b. **Bar charts are sized from the fixed bar geometry, not from the 65 x 65 default**: the
-    **vertical (value) side is always 65 mm** (fit the vertical first) and the horizontal side is
-    the label gutter plus the panel width returned by `ft.bar_geometry(n_categories, n_series)`.
-    Compress the canvas when there is dead space and widen it when the fixed bars require more
-    room. Never shrink the bars to make a figure fit, and never leave dead space beside them.
+10b. **Vertical bar charts use a content-sized canvas.** Keep physical bar geometry and the
+   reference 36 mm plotting height. Width follows the label gutter and fixed category slots.
+   Call `ft.save(..., fit_bar_height=True)` after adding ticks, significance marks, legends
+   and captions. It gives the rendered content 2 mm of outer padding above and below. When
+   a series requires aligned axes, use shared top and bottom extents across its members.
 10e. **Boxes use exactly the bar constants** (`figure_gen_palette.BOX`): box width 4.5 mm, 0.7 mm
     between the boxes inside one category, 1.5 mm between categories, 1.5 mm to each axis end.
     Size the panel from `figure_gen_template.box_geometry(n_categories)` and let the **canvas width
@@ -90,15 +92,14 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     rule itself sits `SIG["rule_gap_mm"] = 1.6 mm` above the tallest drawn element the rule
     passes over.
 
-    **Call `ft.place_rules(comparisons, positions, tops, panel_height_mm, ylim_top,
-    marker_mm=..., tick_step=...)` for the whole job** - it returns `(ylim_top, ys)`: the clearance
-    over every bar each rule passes over (bar top, SD whisker or the **topmost jittered marker**,
-    plus the drawn marker edge - with a small n the highest point often beats mean + SD), the stacked
-    heights (pitch = the ink height + 2 x `SIG["star_pad_mm"]`, so each star ends up centred between
-    its own rule and the next one up) and the axis growth.  **ex11, ex12 and ex19 all call it**, so
-    bar figures with significance rules look identical across files.  The building blocks are
-    `ft.group_clearance()` and `ft.stack_rules(spans, floors, mm_per_unit)` - never place rules with
-    hand-rolled `base + step * i` arithmetic. **Error bars are drawn on top of the points**
+    For zero-based positive bars, call **`ft.place_rules(comparisons, positions, tops,
+    panel_height_mm, marker_mm=...)`** to get `(ylim_top, ys)`. Include every bar's highest
+    point or error cap in `tops`. The solver reserves 2.5 mm above the tallest visible item,
+    accounts for overlapping spans and the ink of each label, and raises if a stack cannot fit.
+    Keep tick spacing independent of the axis limit. Use explicit `ylim_top` only for a required
+    minimum or to align comparable panels. For shared scales solve all panels first, then
+    recompute rule positions at the maximum upper limit. Preserve the zero baseline.
+    **Error bars are drawn on top of the points**
     (points `zorder=3`,
     error bars `zorder=4`) so the points never hide them. The star glyph is Arial's `*` (U+002A) -
     do not switch to the Symbol font: `symbol.ttf` has no Unicode cmap, so matplotlib (and
@@ -113,8 +114,7 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
 
 13. **Scatter markers use a 0.25 pt edge** (volcano, MA, PCA, dispersion); axes, dashes, bars,
     boxes, leaders and dot plots stay at 0.5 pt. Validate such a file with
-    `svg_style.py check fig.svg --stroke 0.25,0.5 --allow-opacity` (or with `save(..., stroke=...)`,
-    or `check=False` plus `scripts/check_figures.py`).
+    `svg_style.py check fig.svg --stroke 0.25,0.5 --allow-opacity` or pass the same widths to `ft.save`.
 
 14. **Labels are complete.** Row and category labels wrap on word boundaries (2-3 lines) and are
     only shortened when the line budget is exhausted; every wrapped line - including the last -
@@ -162,6 +162,11 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
 2. **Data first.** Rebuild figures from the source tables (`*.csv` / `*.tsv` / exported rds).
    Never trace a screenshot: if only a raster exists, measure it and re-plot from numbers
    ([references/style_reference.md](references/style_reference.md) documents the measurement method).
+   Use the supplied analysis and comparison design. When raw observations are available,
+   derive points, summaries and tests from the same observations. Keep identifiers, totals,
+   statistics and labels together when sorting. Example simulations are for demonstration only.
+   With summary-only input, plot only supported summaries and supplied inferential results.
+   For KM, aggregate ties with the entire risk set before removing censorings (ex8).
 3. Start from the template that matches the chart type and copy it next to the data:
 
    | chart | template |
@@ -192,13 +197,15 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
    rcParams: `assets/figure_gen_style.mplstyle`.
 4. Save through `ft.save(fig, stem)` - it writes `<stem>.svg` (master) + `<stem>.png` (600 dpi
    preview) and runs the checker itself, raising if the result is not OK. Pass
-   `allow_opacity=True` for dense scatter and `stroke="0.25,0.5"` (with `check=False`) for
+   `allow_opacity=True` for dense scatter and `stroke="0.25,0.5"` for
    figures whose markers carry 0.25 pt edges.
 5. Deliver the SVG plus the script; keep the PNG only as a preview.
 6. **Before handing over a batch**, run
    `python scripts/check_figures.py "<folder>/*/figures/*.svg" --allow-opacity` (plus
    `--stroke-exceptions` for the scatter panels): it re-runs the style check and adds
-   text-structure, "not an empty figure" and "nothing outside the canvas" checks.
+   text integrity, visible marks, bounds and label collision checks. A pattern matching zero
+   files fails. `ft.save` also checks legend overlap on the live plot and stages both files
+   before replacing previous output.
 
 ## Batch consistency
 
@@ -206,7 +213,7 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
   the examples), not editing a single figure.
 - Same canvas sizes, same axis skeleton per chart type, same semantic colours across all figures
   of a batch.
-- After touching any constant or template, re-run every example and refresh
+- After template changes run `python scripts/test_regressions.py`, rerun all examples and refresh
   `assets/previews/figure_gen_examples.png`, so the documented look and the actual look never drift.
 
 ## Boundaries

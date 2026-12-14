@@ -9,6 +9,7 @@ feature (the 0.7 mm spacer between two bars) still survives the downscale.
 
 import os
 import sys
+import xml.etree.ElementTree as ET
 
 from PIL import Image
 
@@ -18,30 +19,6 @@ PREV = os.path.normpath(os.path.join(HERE, "..", "previews"))
 PX_PER_MM = 3.6
 # 0.7 mm between the bars of a group is 2.5 px here, enough to survive the
 # contact-sheet downscale without merging neighbouring bars.
-
-CANVAS_MM = {
-    # 65 mm rule: 65x65 first; when content does not fit, one side stays at 65
-    "ex1_scatter_panels": (130, 130),
-    "ex2_heatmap": (65, 118.6),     # 30 rows + sample labels + tight colour bar
-    "ex3_dotplot": (130, 195),
-    "ex4_multipanel_qc": (130, 130),
-    "ex5_boxplot_jitter": (62.3, 65),   # width follows the fixed box geometry
-    "ex6_line_ci_band": (65, 65),
-    "ex7_forest_plot": (100, 65),
-    "ex8_survival_km": (65, 65),
-    "ex9_correlation_matrix": (65, 65),
-    "ex10_stacked_composition": (34.5, 65),
-    "ex11_bar_vs_control": (38.5, 65),
-    "ex12_bar_pairwise": (40.5, 65),
-    "ex13_bar_ranked": (56, 65),
-    "ex14_ranked_significance_outline": (74.9, 81.5),
-    "ex15_direction_counts": (71.5, 59.5),
-    "ex16_bar_grid": (238, 227.1),
-    "ex17_box_grid": (110.1, 123.2),
-    "ex18_caption_and_key": (68.2, 61.3),
-    "ex19_grouped_bar_rules": (65.7, 65.0),
-    "ex20_cell_pathway_map": (178.4, 177.7),
-}
 
 ROWS = [["ex1_scatter_panels", "ex2_heatmap", "ex3_dotplot"],
         ["ex4_multipanel_qc", "ex7_forest_plot"],
@@ -57,23 +34,17 @@ ROWS = [["ex1_scatter_panels", "ex2_heatmap", "ex3_dotplot"],
 def main():
     os.makedirs(PREV, exist_ok=True)
     scaled = {}
-    for name, (w_mm, h_mm) in CANVAS_MM.items():
+    for name in (name for row in ROWS for name in row):
         src = os.path.join(OUT, name + ".png")
         if not os.path.exists(src):
             sys.exit("missing %s - run the ex*.py scripts first" % src)
-        # Guard: the declared canvas must match the SVG that was actually
-        # produced, otherwise the preview would be stretched.
-        svg = os.path.join(OUT, name + ".svg")
-        if os.path.exists(svg):
-            import re
-            head = open(svg, encoding="utf-8").read(600)
-            m = re.search(r'width="([0-9.]+)pt"\s+height="([0-9.]+)pt"', head)
-            if m:
-                real = (float(m.group(1)) * 25.4 / 72.0, float(m.group(2)) * 25.4 / 72.0)
-                if abs(real[0] - w_mm) > 0.2 or abs(real[1] - h_mm) > 0.2:
-                    sys.exit("canvas mismatch for %s: declared %sx%s mm, SVG is %.1fx%.1f mm"
-                             % (name, w_mm, h_mm, real[0], real[1]))
+        # The final SVG supplies the physical size, including measured margins.
+        svg = ET.parse(os.path.join(OUT, name + ".svg")).getroot()
+        w_mm, h_mm = [float(svg.get(k).removesuffix("pt")) * 25.4 / 72.0
+                      for k in ("width", "height")]
         im = Image.open(src).convert("RGB")
+        if abs(im.width - im.height * w_mm / h_mm) > 1 + w_mm / h_mm:
+            sys.exit("PNG and SVG proportions differ for %s" % name)
         size = (max(1, int(w_mm * PX_PER_MM)), max(1, int(h_mm * PX_PER_MM)))
         im = im.resize(size, Image.LANCZOS)
         im.save(os.path.join(PREV, name + ".png"), optimize=True)

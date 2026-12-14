@@ -74,7 +74,7 @@ for i, (cat, vals) in enumerate(zip(CATS, VALUES)):
 handles = [Line2D([], [], marker="s", linestyle="none", markersize=5,
                   markerfacecolor=p["fill"], markeredgecolor=p["edge"],
                   markeredgewidth=LW, label=lab) for lab, p in GROUPS]
-ax.legend(handles=handles, loc="lower right", frameon=False, fontsize=FS, ncol=2,
+fig.legend(handles=handles, loc="lower center", frameon=False, fontsize=FS, ncol=2,
           handletextpad=0.4, labelspacing=0.25, borderpad=0.2,
-          bbox_to_anchor=(1.0, -0.05))
+          bbox_to_anchor=(0.5, 0.025))
 ft.save(fig, os.path.join(OUT, "ex17_box_grid"))

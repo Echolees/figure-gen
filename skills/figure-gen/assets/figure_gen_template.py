@@ -21,11 +21,15 @@ import math
 import os
 import re
 import subprocess
+import shutil
+import tempfile
+from pathlib import Path
 import sys
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.transforms import Bbox
 
 import figure_gen_palette as fp
 from svg_text import normalize_svg_text
@@ -58,6 +62,88 @@ def panel(fig, canvas_w_mm, canvas_h_mm, left, bottom, width, height):
     """Axes placed by millimetres from the bottom-left of the canvas."""
     return fig.add_axes([left / canvas_w_mm, bottom / canvas_h_mm,
                          width / canvas_w_mm, height / canvas_h_mm])
+
+
+def dot_limits(values):
+    """Shared linear range for comparable dot panels, with marker clearance."""
+    values = list(values)
+    if not values or not all(map(math.isfinite, values)):
+        raise ValueError("Dot coordinates must be finite")
+    lo, hi = min(values), max(values)
+    span = hi - lo
+    if span == 0:
+        span = max(abs(hi) * 0.2, 1.0)
+        return lo - span / 2, hi + span / 2
+    left = lo - 0.09 * span
+    if lo > 0 and lo <= 0.25 * span:
+        left = min(0.0, left)
+    return left, hi + 0.12 * (hi - left)
+
+
+def _dot_row_height(ax, side, renderer, to_mm):
+    """Give extra height only to the wrapped categories. Keep data and ticks aligned."""
+    import numpy as np
+    ticks = np.asarray(ax.get_yticks(), dtype=float)
+    labels = ax.get_yticklabels()
+    if len(ticks) < 2 or len(labels) != len(ticks):
+        return side
+    for label in labels:
+        label.set_verticalalignment("center")
+    order = np.argsort(ticks)
+    ordered = ticks[order]
+    lo, hi = sorted(ax.get_ylim())
+    if not (lo < ordered[0] and ordered[-1] < hi) or np.any(np.diff(ordered) <= 0):
+        raise ValueError("Dot rows require distinct tick positions inside the y limits")
+    heights = np.array([labels[i].get_window_extent(renderer).height * to_mm for i in order])
+    pitch = max(side / (len(ticks) + 0.4), math.sqrt(fp.DOTS["s_max"]) * fp.MM_PER_PT + 0.5)
+    rows = np.maximum(pitch, heights + 0.3)
+    if np.allclose(rows, pitch) and np.allclose(np.diff(ordered), np.diff(ordered)[0]):
+        return max(side, (len(ticks) + 0.4) * pitch)
+    edge = 0.2 * pitch
+    height = float(rows.sum() + 2 * edge)
+    centres = edge + np.cumsum(rows) - rows / 2
+    original = np.r_[lo, ordered, hi]
+    physical = np.r_[0, centres, height]
+    # Interpolate the categorical scale for all artists, including annotations
+    # and multi-point scatter collections. Keep out-of-range values off the panel.
+    def transform(x, xp, yp):
+        return (np.interp(x, xp, yp) + np.minimum(0, x - xp[0])
+                + np.maximum(0, x - xp[-1]))
+
+    ax.set_yscale("function", functions=(lambda x: transform(x, original, physical),
+                                         lambda y: transform(y, physical, original)))
+    ax.set_yticks(ticks, [t.get_text() for t in labels], va="center")
+    return height
+
+
+def fit_dot_column(fig, axes, footer_mm=13.0, pad_mm=2.0, gap_mm=3.0):
+    """Lay out equal-width panels with a shared gutter and local row heights."""
+    axes = list(axes)
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    to_mm = 25.4 / fig.dpi
+    side = max(ax.get_window_extent().width for ax in axes) * to_mm
+    heights = [_dot_row_height(ax, side, renderer, to_mm) for ax in axes]
+    for ax, h in zip(axes, heights):
+        ax.set_position([0, 0, mm(side) / fig.get_figwidth(), mm(h) / fig.get_figheight()])
+    fig.canvas.draw()
+    margins = []
+    for ax in axes:
+        body, full = ax.get_window_extent(), ax.get_tightbbox(renderer)
+        margins.append([(body.x0 - full.x0) * to_mm, (body.y0 - full.y0) * to_mm,
+                        (full.x1 - body.x1) * to_mm, (full.y1 - body.y1) * to_mm])
+    left, below, right, above = map(max, zip(*margins))
+    height = footer_mm + 2 * pad_mm + sum(heights) + len(axes) * (below + above + gap_mm) - gap_mm
+    height = math.ceil(height * 10) / 10
+    width = math.ceil(max(left + side + right + 2 * pad_mm, height / 2) * 10) / 10
+    height = max(height, width / 2)
+    x = (width - left - side - right) / 2 + left
+    fig.set_size_inches(mm(width), mm(height))
+    y = footer_mm + pad_mm + below
+    for ax, h in reversed(list(zip(axes, heights))):
+        ax.set_position([x / width, y / height, side / width, h / height])
+        y += h + above + gap_mm + below
+    return width, height, x + side
 
 
 def finish(ax, frame="L", tick_len=None, fontsize=8, label_color="black"):
@@ -244,6 +330,7 @@ def legend_strip(fig, canvas_w, canvas_h, right_mm, bottom_mm, direction_items,
     """
     ax = panel(fig, canvas_w, canvas_h, left=0, bottom=bottom_mm,
                width=canvas_w, height=height_mm)
+    ax.set_gid(f"figure_gen_key_{len(fig.axes)}")
     ax.set_xlim(0, canvas_w)
     ax.set_ylim(0, height_mm)
     ax.axis("off")
@@ -278,6 +365,7 @@ def legend_rows(fig, canvas_w, canvas_h, right_mm, bottom_mm, rows, fontsize=8,
     height_mm = pad_mm + len(rows) * row_mm
     ax = panel(fig, canvas_w, canvas_h, left=0, bottom=bottom_mm,
                width=canvas_w, height=height_mm)
+    ax.set_gid(f"figure_gen_key_{len(fig.axes)}")
     ax.set_xlim(0, canvas_w)
     ax.set_ylim(0, height_mm)
     ax.axis("off")
@@ -414,42 +502,86 @@ def jitter_offsets(size, bar_width, rng, spread=0.35):
     return rng.uniform(-spread * bar_width, spread * bar_width, size)
 
 
-def place_rules(comparisons, positions, tops, panel_height_mm, ylim_top,
-                marker_mm=0.0, tick_step=None, fontsize=8, rule_gap_mm=None):
-    """The one recipe for comparison rules: clearance, stacking, axis growth.
+def significance(p):
+    """Map a finite, already adjusted p-value to its printed label."""
+    if not math.isfinite(p) or not 0 <= p <= 1:
+        raise ValueError("Expected a finite p-value in [0, 1]")
+    for threshold, label in [(0.001, "***"), (0.01, "**"), (0.05, "*")]:
+        if p < threshold:
+            return label
+    return "ns"
 
-    `comparisons` = [(x1, x2, label), ...], `positions`/`tops` = the x centre and
-    the data top (mean + SD, whisker or point maximum) of every drawn bar,
-    `marker_mm` = the marker radius, so a rule also clears the drawn marker edge.
-    `ylim_top` is the axis top you would use without annotations; the helper grows
-    it (in `tick_step` units, default 0.5) until the stacked rules fit.
 
-        ylim_top, ys = ft.place_rules(cmp, x, tops, fp.BAR["panel_height_mm"], 80.0,
-                                      marker_mm=0.8, tick_step=20.0)
-        ax.set_ylim(0, ylim_top)
-        for (a, b, s), y in zip(cmp, ys):
-            ft.sig_compare(ax, a, b, y, s)
+def place_rules(comparisons, positions, tops, panel_height_mm, ylim_top=None,
+                marker_mm=0.0, tick_step=None, fontsize=8, rule_gap_mm=None,
+                top_pad_mm=2.5):
+    """Fit nonnegative bars on a zero baseline, including labels and marker radii.
 
-    `ys` comes back in the input order.  Every distance comes from the palette
-    (`SIG["rule_gap_mm"]`, `SIG["star_gap_mm"]`, `SIG["star_pad_mm"]`), so a bar
-    figure with rules looks the same whatever script drew it.
+    Omit ylim_top for automatic fitting. An explicit upper limit is a minimum
+    for compatibility with pre-set scales. For a series, solve each panel,
+    take the maximum and call again with that common minimum on every panel.
     """
-    if not comparisons:
+    if not len(tops) and not len(comparisons) and ylim_top is not None:
         return ylim_top, []
-    ys = []
-    for _ in range(6):
-        unit = panel_height_mm / ylim_top
-        drawn = [t + marker_mm / unit for t in tops]
-        spans = [(c[0], c[1]) for c in comparisons]
-        floors = [group_clearance(positions, drawn, x1, x2) for x1, x2 in spans]
-        ys, head_mm = stack_rules(spans, floors, unit, fontsize=fontsize,
-                                  rule_gap_mm=rule_gap_mm)
-        needed = max(floors) + head_mm / unit
-        if needed <= ylim_top:
-            break
-        step = 0.5 if tick_step is None else tick_step
-        ylim_top = step * math.ceil(needed / step)
-    return ylim_top, ys
+    if not len(tops) or len(tops) != len(positions) or not all(map(math.isfinite, tops)):
+        raise ValueError("Supply one finite bar top per position")
+    if tick_step is not None and (tick_step <= 0 or not math.isfinite(tick_step)):
+        raise ValueError("tick_step must be finite and positive")
+    if ylim_top is not None and (ylim_top <= 0 or not math.isfinite(ylim_top)):
+        raise ValueError("ylim_top must be finite and positive")
+    if not all(map(math.isfinite, (marker_mm, top_pad_mm, panel_height_mm))):
+        raise ValueError("Expected finite marker radius, top margin and panel height")
+    if min(marker_mm, top_pad_mm) < 0 or panel_height_mm <= marker_mm + top_pad_mm:
+        raise ValueError("Insufficient panel height for markers and top padding")
+    spans = [(a, b) for a, b, _ in comparisons]
+    heights = [star_headroom_mm(fontsize, glyph=label) for _, _, label in comparisons]
+    gap = fp.SIG["rule_gap_mm"] if rule_gap_mm is None else rule_gap_mm
+    pitch = [height + fp.SIG["star_pad_mm"] for height in heights]
+    floors = [group_clearance(positions, tops, *span) for span in spans]
+    # A rule's lower bound is its data floor plus physical clearance. Walk
+    # back through the overlap graph to reserve all labels stacked above it.
+    order, parents = _rule_order(spans)
+    reserve = heights.copy()
+    for i in reversed(order):
+        for prev in parents[i]:
+            reserve[prev] = max(reserve[prev], pitch[prev] + reserve[i])
+
+    usable = panel_height_mm - top_pad_mm - marker_mm
+    upper = max(0, max(tops)) * panel_height_mm / usable
+    for floor, above in zip(floors, reserve):
+        room = usable - gap - above
+        if room <= 0:
+            raise ValueError("Comparison labels exceed the panel height. Increase the plotting height "
+                             "or split the comparisons across panels.")
+        upper = max(upper, floor * panel_height_mm / room)
+    if ylim_top is not None:
+        upper = max(upper, ylim_top)
+    if upper == 0:
+        upper = tick_step or 1.0
+    if tick_step is not None:
+        if ylim_top is None or upper > ylim_top:
+            upper = tick_step * max(1, math.ceil(upper / tick_step - 1e-12))
+    unit = panel_height_mm / upper
+    ys = [floor + (marker_mm + gap) / unit for floor in floors]
+    _lift_rules(ys, order, parents, pitch, unit)
+    return upper, ys
+
+
+def _rule_order(spans, overlap_pad=0.06):
+    bounds = [sorted(span) for span in spans]
+    order = sorted(range(len(spans)), key=lambda i: (bounds[i][1] - bounds[i][0], bounds[i][0]))
+    parents = [[] for _ in spans]
+    for j, i in enumerate(order):
+        lo, hi = bounds[i]
+        parents[i] = [k for k in order[:j] if lo < bounds[k][1] + overlap_pad
+                      and bounds[k][0] < hi + overlap_pad]
+    return order, parents
+
+
+def _lift_rules(ys, order, parents, pitch, unit):
+    for i in order:
+        for prev in parents[i]:
+            ys[i] = max(ys[i], ys[prev] + pitch[prev] / unit)
 
 
 def group_clearance(positions, tops, x1, x2, pad_mm=0.0, mm_per_unit=None):
@@ -491,19 +623,9 @@ def stack_rules(spans, floors, mm_per_unit, gap_mm=None, rule_gap_mm=None,
     rule_gap = fp.SIG["rule_gap_mm"] if rule_gap_mm is None else rule_gap_mm
     pitch = (star_headroom_mm(fontsize, gap) + fp.SIG["star_pad_mm"]
              if pitch_mm is None else pitch_mm)
-    order = sorted(range(len(spans)),
-                   key=lambda i: (abs(spans[i][1] - spans[i][0]),
-                                  min(spans[i])))
-    ys = [0.0] * len(spans)
-    placed = []
-    for i in order:
-        lo, hi = sorted(spans[i])
-        y = floors[i] + rule_gap / mm_per_unit
-        for plo, phi, py in placed:
-            if lo < phi + overlap_pad and plo < hi + overlap_pad:
-                y = max(y, py + pitch / mm_per_unit)
-        placed.append((lo, hi, y))
-        ys[i] = y
+    order, parents = _rule_order(spans, overlap_pad)
+    ys = [floor + rule_gap / mm_per_unit for floor in floors]
+    _lift_rules(ys, order, parents, [pitch] * len(spans), mm_per_unit)
     top_mm = (max(ys) - max(floors)) * mm_per_unit + star_headroom_mm(fontsize, gap) \
         if ys else 0.0
     return ys, top_mm
@@ -543,7 +665,7 @@ def tidy_font_family(svg_path):
     declares Arial only - the fallback chain stays in the mplstyle, where it is
     used for rendering (Liberation Sans is metric-compatible with Arial).
     """
-    text = open(svg_path, encoding="utf-8").read()
+    text = Path(svg_path).read_text(encoding="utf-8")
     fixed = re.sub(r"""(['"])Arial\1(\s*,\s*(['"])(?:Helvetica|Liberation Sans|DejaVu Sans|sans-serif)\3)+""",
                    "Arial", text)
     fixed = re.sub(r"Arial\s*,\s*(?:Helvetica|Liberation Sans|DejaVu Sans)(?:\s*,\s*sans-serif)?",
@@ -555,55 +677,85 @@ def tidy_font_family(svg_path):
         return True
     return False
 
-def save(fig, stem, dpi=600, check=True, allow_opacity=False, quiet=False, stroke=None):
-    """Write <stem>.svg (master) + <stem>.png (preview) and verify the SVG.
-
-    The checker enforces the house strokes, 8/10 pt Arial text, an unambiguous
-    canvas and no embedded raster.
-
-    allow_opacity=True  dense scatter panels (documented transparency exception)
-    stroke="0.25,0.5"   allowed stroke set; needed for figures whose scatter
-                        markers carry 0.25 pt edges.  Pass
-                        check=False for such figures and validate them with
-                        scripts/check_figures.py instead.
-    """
-    folder = os.path.dirname(os.path.abspath(stem))
-    os.makedirs(folder, exist_ok=True)
-    svg_path, png_path = stem + ".svg", stem + ".png"
-    backups = []
-    for path in (svg_path, png_path):
-        # a file that is open in a viewer cannot be overwritten on Windows
-        # (OSError: [Errno 22]) - move it aside first, restore nothing on failure
-        if os.path.exists(path):
-            try:
-                os.replace(path, path + ".bak")
-                backups.append(path + ".bak")
-            except OSError:
-                pass
-    fig.savefig(svg_path)
-    tidy_font_family(svg_path)
-    normalize_svg_text(svg_path)
-    fig.savefig(png_path, dpi=dpi)
-    plt.close(fig)
-    for bak in backups:
+def _publish_pair(staged, targets):
+    """Commit after validation. A locked second file must not leave a mixed pair."""
+    lock = targets[0].with_suffix(".figure-gen.lock")
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_TEMPORARY", 0)
+    fd = os.open(lock, flags)
+    try:
+        # The first file alone needs rollback: the second replace either succeeds
+        # atomically or leaves the previous file at its original name.
+        original = targets[0]
+        backup = staged[0].parent / "previous.backup"
         try:
-            os.remove(bak)
-        except OSError:
-            pass
+            if original.exists():
+                shutil.copy2(original, backup)
+            os.replace(staged[0], original)
+        except BaseException:
+            backup.unlink(missing_ok=True)
+            raise
+        try:
+            os.replace(staged[1], targets[1])
+        except BaseException:
+            if backup.exists():
+                os.replace(backup, original)
+            else:
+                original.unlink()
+            raise
+        backup.unlink(missing_ok=True)
+    finally:
+        os.close(fd)
+        if not hasattr(os, "O_TEMPORARY"):
+            lock.unlink(missing_ok=True)
+
+
+def save(fig, stem, dpi=600, check=True, allow_opacity=False, quiet=False, stroke=None,
+         fit_bar_height=False):
+    """Stage SVG and PNG beside the destination. Publish only a verified pair.
+
+    fit_bar_height fits the rendered vertical extent with 2 mm at each end.
+    Use stroke="0.25,0.5" for mixed-width scatter panels. An explicit check=False
+    skips optional style/layout checks, while text integrity is always verified.
+    """
+    paths = (str(stem) + ".svg", str(stem) + ".png")
+    targets = [Path(p).absolute() for p in paths]
+    folder = targets[0].parent
+    folder.mkdir(parents=True, exist_ok=True)
+    temp = Path(tempfile.mkdtemp(prefix=".figure-gen-", dir=folder))
+    staged = [temp / p.name for p in targets]
+    try:
+        options = {}
+        if fit_bar_height:
+            fig.canvas.draw()
+            extent = fig.get_tightbbox(fig.canvas.get_renderer())
+            options["bbox_inches"] = Bbox.from_extents(
+                0, extent.y0 - mm(2), fig.get_figwidth(), extent.y1 + mm(2))
+        fig.savefig(staged[0], **options)
+        tidy_font_family(staged[0])
+        normalize_svg_text(staged[0])
+        if check:
+            from svg_layout import inspect_layout, inspect_legends
+            issues = inspect_layout(staged[0]) + inspect_legends(fig)
+            if issues:
+                raise ValueError(f"{stem}: " + " | ".join(issues[:6]))
+            cmd = [sys.executable, CHECKER, "check", str(staged[0])]
+            if allow_opacity:
+                cmd.append("--allow-opacity")
+            if stroke is not None:
+                cmd += ["--stroke", str(stroke)]
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            if result.returncode:
+                raise SystemExit(f"figure-gen check failed for {stem}\n{result.stdout}{result.stderr}")
+            if not quiet:
+                print("\n".join(line for line in result.stdout.splitlines()
+                                if line.startswith(("canvas", "strokes", "fonts", "result"))))
+        fig.savefig(staged[1], dpi=dpi, **options)
+        _publish_pair(staged, targets)
+    finally:
+        plt.close(fig)
+        # Preserve the recovery copy if even a rollback failed.
+        if not (temp / "previous.backup").exists():
+            shutil.rmtree(temp, ignore_errors=True)
     if not quiet:
-        print("wrote", svg_path)
-        print("wrote", png_path)
-    if check:
-        cmd = [sys.executable, CHECKER, "check", svg_path]
-        if allow_opacity:
-            cmd.append("--allow-opacity")
-        if stroke is not None:
-            cmd += ["--stroke", str(stroke)]
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        summary = [ln for ln in result.stdout.splitlines()
-                   if ln.startswith(("canvas", "strokes", "fonts", "result"))]
-        if not quiet:
-            print("\n".join(summary))
-        if result.returncode != 0:
-            raise SystemExit("figure-gen check failed for %s" % svg_path)
-    return svg_path, png_path
+        print("wrote", *paths)
+    return paths

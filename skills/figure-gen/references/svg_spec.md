@@ -11,7 +11,7 @@
 | Default stroke | **0.5 pt** | Axes, ticks, bar/box edges, error bars, caps, dashed rules, leader lines, legend frames, cell outlines, and colour-bar frames |
 | Dense-scatter marker edge | **0.25 pt** | Volcano, MA, PCA, UMAP, and dispersion markers only |
 | Text | **8 pt or 10 pt** | 8 pt: ticks, legend, notes, captions, and value labels; 10 pt: axis titles, units, and key statistics |
-| Canvas | **Final printed size, 1:1** | Start at 65 x 65 mm; extend only the dimension that overflows |
+| Canvas | **Final printed size, 1:1** | Use measured canvases for vertical bars (§3.3) and enrichment (§6.3); start other panels at 65 x 65 mm |
 | Output master | **Vector SVG** | Never rescale the exported SVG later |
 
 Sub- and superscripts use **0.7 x** the base size: 7 pt with 10 pt text and
@@ -62,6 +62,7 @@ of this specification.
 
 ### 3.1 Base footprint
 
+For vertical bars and enrichment columns, use the content-sized layouts in §3.3 and §6.3.
 The reference unit is **U = 65 mm**, the footprint of one panel including its
 axis titles, tick labels, legend, and any table below the axis.
 
@@ -101,8 +102,9 @@ up to a visually convenient size. The overall aspect ratio must remain within
 Bars and boxes have fixed physical geometry, so their canvases are not forced
 to 65 x 65 mm:
 
-- The vertical / value dimension of a vertical bar panel is normally
-  **65 mm**.
+- Keep the reference plotting height of 36 mm. For a standalone vertical bar chart,
+  pass `fit_bar_height=True` to `ft.save` after placing all labels, keys and captions.
+  The final height includes the measured content and 2 mm at each end.
 - The horizontal dimension follows the label gutter plus the number of
   categories and the fixed slot width.
 - Ten categories may require a canvas wider than 65 mm. Never shrink bar
@@ -202,7 +204,12 @@ Rules:
 
 ### 6.3 Enrichment dot plots
 
-- Use a square panel for each dot plot.
+- Use equal widths and start square. Call `ft.fit_dot_column` after setting wrapped labels.
+  Extra lines increase only their own row's pitch and the containing panel's height.
+  Align the footer legend to the returned right edge (ex3).
+- Take −log10(adjusted p) from a positive, full-precision probability. Pass the pooled x values
+  of comparable panels to `ft.dot_limits`. Use a shared explicit range when required.
+  Keep the bar baseline convention separate from the numeric scale of a dot plot.
 - Map Count linearly to dot area from **12 to 50 pt^2**.
 - Provide a three-step size legend: minimum, middle, maximum.
 - Reserve at least 12% x-axis head-room so the largest dot is never clipped.
@@ -326,8 +333,11 @@ an arbitrary canvas.
   `SIG["rule_gap_mm"] = 1.6 mm`.
 - Clearance from the rule to the rendered asterisk ink is
   `SIG["star_gap_mm"] = 0.6 mm`.
-- Stack multiple comparisons with `ft.place_rules(...)` and
-  `ft.stack_rules(...)`; never use `base + step * i`.
+- Use `ft.place_rules(comparisons, positions, tops, panel_height_mm, marker_mm=...)`.
+  By default the tallest label or data mark has 2.5 mm of space above it. Choose tick
+  intervals independently. A supplied upper limit acts as a minimum for shared axes.
+  Recompute positions using the final shared limit. If stacked comparisons consume the
+  available height, increase the plotting height or split the comparisons across panels.
 - Use Arial's normal `*` glyph. Do not switch to Symbol font.
 - Put the symbol-to-p-value mapping in the caption.
 
@@ -393,7 +403,7 @@ For mixed 0.25/0.5 pt strokes:
 
 ```python
 ft.save(fig, "fig", stroke="0.25,0.5",
-        allow_opacity=True, check=False)
+        allow_opacity=True)
 ```
 
 Then validate the original file with
@@ -435,11 +445,24 @@ python scripts/check_figures.py "figs/*.svg" `
   --stroke-exceptions "volcano*.svg:0.25,0.5" --allow-opacity
 ```
 
-The batch checker adds three checks:
+The batch check rejects empty matches, missing data marks, text outside the canvas,
+overlapping labels, broken math and leaked formatting tokens. It targets Matplotlib SVGs.
+The text check compares the math source and the exported glyph order, including inline
+italics and trailing scripts. Inspect original source data when assessing statistical validity.
 
-1. The figure is not empty and uses at least one palette colour.
-2. Every path, rectangle, and text anchor stays inside the canvas.
-3. No literal format template such as `%+.1f` leaked into a label.
+`ft.save` also checks legends against a separate render of plotted marks. Both files are
+written into a private staging directory beside the target. A failure during validation
+preserves the previous pair. A failure replacing the PNG rolls the SVG back.
+
+### Statistical consistency
+
+- Keep identifiers, counts, denominators and test results in a single row when sorting (ex15).
+- Reuse source tests or compute them according to the experiment. Draw sample points, means,
+  SD and comparisons from the same observations. Report the comparison family and adjustment.
+- In Kaplan–Meier plots use the risk set immediately before each unique time. Apply all
+  events together, then mark censorings on the updated curve. Compute the log-rank p-value
+  from those same observations. Undefined tests must be labelled as unavailable.
+- Run `python scripts/test_regressions.py` from a writable directory when changing the helpers.
 
 ## 10. Delivery checklist
 

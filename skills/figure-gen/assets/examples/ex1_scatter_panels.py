@@ -19,8 +19,13 @@ SC = fp.SCATTER
 rng = np.random.default_rng(7)
 
 # --- synthetic stand-ins for the real tables ---------------------------------
-pca = {"Group A": (rng.normal(-55, 1.1, 4), rng.normal(0, 2.5, 4)),
-       "Group B": (rng.normal(56, 1.1, 4), rng.normal(0, 6.0, 4))}
+# One row per sample. Compute both scores and explained variance from the same matrix.
+data = rng.normal(0, 2.0, (8, 12))
+data[4:] += 20.0
+u, singular, _ = np.linalg.svd(data - data.mean(axis=0), full_matrices=False)
+scores = u[:, :2] * singular[:2]
+variance = singular ** 2 / (singular ** 2).sum()
+pca = {"Group A": scores[:4].T, "Group B": scores[4:].T}
 lfc = rng.normal(0, 3.0, 4000)      # keep the bundled example light; real data is usually denser
 p = 10 ** (-np.abs(lfc) * rng.uniform(2, 30, lfc.size))
 ns = np.abs(lfc) < 1
@@ -38,12 +43,12 @@ for grp, (px, py) in pca.items():
                 alpha=SC["alpha_few"], zorder=3)
 axa.axhline(0, color="#BBBBBB", lw=0.5, dashes=(2.1, 1.4))
 axa.axvline(0, color="#BBBBBB", lw=0.5, dashes=(2.1, 1.4))
-axa.text(0.05, 0.90, "A (n = 4)", transform=axa.transAxes, fontsize=8,
+axa.text(0.05, 0.90, f"A ($n$ = {len(pca['Group A'][0])})", transform=axa.transAxes, fontsize=8,
          ha="left", va="center")
-axa.text(0.95, 0.10, "B (n = 4)", transform=axa.transAxes, fontsize=8,
+axa.text(0.95, 0.10, f"B ($n$ = {len(pca['Group B'][0])})", transform=axa.transAxes, fontsize=8,
          ha="right", va="center")
-axa.set_xlabel("PC1 (96.1%)", fontsize=10)
-axa.set_ylabel("PC2 (1.8%)", fontsize=10)
+axa.set_xlabel(f"PC1 ({variance[0]:.1%})", fontsize=10)
+axa.set_ylabel(f"PC2 ({variance[1]:.1%})", fontsize=10)
 ft.finish(axa, frame="box")
 
 # b - volcano
@@ -80,4 +85,4 @@ axc.set_xlabel("log$_{10}$ mean count", fontsize=10)
 axc.set_ylabel("log$_2$ FC (shrunken)", fontsize=10)
 ft.finish(axc, frame="box")
 
-ft.save(fig, os.path.join(OUT, "ex1_scatter_panels"), allow_opacity=True)
+ft.save(fig, os.path.join(OUT, "ex1_scatter_panels"), allow_opacity=True, stroke="0.25,0.5")
