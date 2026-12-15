@@ -45,6 +45,7 @@ class RegressionTests(unittest.TestCase):
         fig = ft.new_figure(90, 100)
         labels = [(r"$R^2$", "R2"), (r"$10^{-3}$", "10−3"), (r"$\log_{10}$", "log10"),
                   (r"$x_1 + y_2$", "x1+y2"), ("WT ($n$ = 3)", "WT (n = 3)"),
+                  ("$p$ < 0.05 & $x$ > 1", "p < 0.05 & x > 1"),
                   ("$R^2$\nlog$_{10}$", "R2log10")]
         for i, (label, _) in enumerate(labels):
             fig.text(.1, .91 - .14*i, label)

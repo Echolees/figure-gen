@@ -2,6 +2,11 @@
 
 All notable changes to figure-gen are documented here.
 
+## 2026-12-15
+
+- Decode XML entities in Matplotlib source comments before checking math labels.
+  Add a regression case for inequality signs and ampersands in editable SVG text.
+
 ## 2026-12-14
 
 - Fit vertical bars and enrichment panels to their content. Keep bar widths and

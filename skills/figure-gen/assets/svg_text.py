@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 from copy import deepcopy
 from functools import lru_cache
 from pathlib import Path
+from xml.sax.saxutils import unescape
 
 SVG_NS = "http://www.w3.org/2000/svg"
 XLINK_NS = "http://www.w3.org/1999/xlink"
@@ -70,7 +71,9 @@ def _math_sources(root):
         source = None
         for child in group:
             if child.tag is ET.Comment:
-                source = (child.text or "").strip()
+                # Matplotlib XML-escapes its comments. ElementTree decodes
+                # text nodes, but leaves entities inside comments untouched.
+                source = unescape((child.text or "").strip())
             elif source:
                 text = next(child.iter(SVG_TEXT), None)
                 if text is not None and "$" in source:
