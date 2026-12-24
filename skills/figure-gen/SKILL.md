@@ -122,8 +122,14 @@ checker - so never re-invent colours, line widths or font sizes inside a figure 
     the whole label. Never truncate while lines are still available, and never let a long label
     widen or overflow the canvas (`figure_gen_template.wrap_label` / `label_mm`).
 
-14b. **Text remains one Illustrator object per label.** Every `matplotlib.text.Text` artist must
-    become one `<text>` element within its `text_*` group; multi-line labels use tspans, not sibling
+14b. **One group for the entire figure.** Export with `ft.save` even for single panels.
+    The SVG has one top-level `<g>`, with no subgroups, clipping paths or masks.
+    `assets/svg_flatten.py` uses `skia-pathops` to keep only the visible geometry at panel
+    boundaries. Install it in the plotting environment with `python -m pip install skia-pathops`.
+    If a boundary cuts through a label, reposition the label and export again.
+
+14c. **Text remains one Illustrator object per label.** Every `matplotlib.text.Text` artist must
+    become one `<text>` element in the figure group. Multi-line labels use tspans, not sibling
     `<text>` elements, and no `<text>`/`<tspan>` may contain a per-glyph `x`, `y`, `dx`, `dy`, or
     `rotate` list. `ft.save(...)` applies this automatically through `assets/svg_text.py`. This keeps
     axis titles, legends, captions and wrapped labels editable as continuous words or sentences in

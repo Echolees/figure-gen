@@ -33,6 +33,7 @@ from matplotlib.transforms import Bbox
 
 import figure_gen_palette as fp
 from svg_text import normalize_svg_text
+from svg_flatten import flatten_svg
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STYLE = os.path.join(HERE, "figure_gen_style.mplstyle")
@@ -715,7 +716,8 @@ def save(fig, stem, dpi=600, check=True, allow_opacity=False, quiet=False, strok
 
     fit_bar_height fits the rendered vertical extent with 2 mm at each end.
     Use stroke="0.25,0.5" for mixed-width scatter panels. An explicit check=False
-    skips optional style/layout checks, while text integrity is always verified.
+    skips optional style/layout checks. Editable text and a single mask-free
+    group are always required.
     """
     paths = (str(stem) + ".svg", str(stem) + ".png")
     targets = [Path(p).absolute() for p in paths]
@@ -733,6 +735,7 @@ def save(fig, stem, dpi=600, check=True, allow_opacity=False, quiet=False, strok
         fig.savefig(staged[0], **options)
         tidy_font_family(staged[0])
         normalize_svg_text(staged[0])
+        flatten_svg(staged[0])
         if check:
             from svg_layout import inspect_layout, inspect_legends
             issues = inspect_layout(staged[0]) + inspect_legends(fig)

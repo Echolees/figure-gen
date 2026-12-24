@@ -2,6 +2,15 @@
 
 All notable changes to figure-gen are documented here.
 
+## 2026-12-24
+
+- Export every panel in one SVG group. Remove nested wrappers and preserve
+  label transforms, editable math, multiline text and marker references.
+- Use skia-pathops to cut boundary geometry without leaving clipping masks.
+  A cut through editable text stops the export before either file is replaced.
+- Check the group count, clipping, masks and marker references on individual
+  files and batches. Keep axes and legends out of the visible-data check.
+
 ## 2026-12-15
 
 - Decode XML entities in Matplotlib source comments before checking math labels.

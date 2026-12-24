@@ -13,13 +13,14 @@ Each script writes `<name>.svg` (the master deliverable) and `<name>.png` (a
 600 dpi preview) to `out/`. It also invokes `scripts/svg_style.py check`; the
 script fails if the checker does not end with `result : OK`.
 
-`ft.save()` also normalizes every Matplotlib text artist into one continuous
+`ft.save()` puts all panels into a single group without clipping paths or masks.
+It normalizes every Matplotlib text artist into one continuous
 SVG `<text>` object for Illustrator editing. Validate delivered labels with
 `scripts/svg_text_check.py figure.svg`; the batch
 `scripts/check_figures.py` applies the same text-structure check together with
 style and canvas checks.
 
-The examples use Matplotlib, NumPy and Pillow. Statistical examples and regression tests
+The examples use Matplotlib, NumPy, Pillow and skia-pathops. Statistical examples and regression tests
 also use SciPy (including `stats.logrank` and `stats.tukey_hsd`). Synthetic observations,
 summary rows and example tests should be replaced with the project's actual data and design.
 The checked local environment uses Python 3.12, Matplotlib 3.9 and SciPy 1.13.

@@ -62,6 +62,14 @@ def _label_boxes(element, transform):
         x += width
 
 
+def plot_roles(el, furniture=False, data=False):
+    """Classify Matplotlib artists before their grouping information is removed."""
+    group = el.get("id", "")
+    furniture = furniture or group.startswith(("matplotlib.axis_", "legend_", "figure_gen_key_"))
+    data = data or group.startswith(("line2d_", "PathCollection_", "QuadMesh_", "PolyCollection_"))
+    return furniture, data
+
+
 def inspect_layout(svg):
     """Inspect text ink, label collisions and visible plot geometry, excluding furniture."""
     root = ET.parse(svg).getroot()
@@ -92,9 +100,8 @@ def inspect_layout(svg):
         style = el.get("style", "")
         if el.get("display") == "none" or re.search(r"display:\s*none|(?:^|;)\s*opacity:\s*0(?:\.0*)?(?:;|$)", style):
             return
-        group = el.get("id", "")
-        furniture = furniture or group.startswith(("matplotlib.axis_", "legend_", "figure_gen_key_"))
-        data = data or group.startswith(("line2d_", "PathCollection_", "QuadMesh_", "PolyCollection_"))
+        furniture, data = plot_roles(el, furniture, data)
+        furniture = furniture or el.get("data-role") == "furniture"
         if el.get("transform"):
             transform = _transform(el.get("transform")) + transform
         clip = clips.get(el.get("clip-path"), clip)
@@ -135,7 +142,8 @@ def inspect_layout(svg):
                 if box is None:
                     return
             check_bounds(box, tag)
-            if (clip is not None or data or not is_mpl) and canvas.overlaps(box):
+            if (el.get("data-role") != "decoration" and (clip is not None or data or not is_mpl)
+                    and canvas.overlaps(box)):
                 marks += 1
         for node in el:
             visit(node, transform, clip, furniture, data)

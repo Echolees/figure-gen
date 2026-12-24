@@ -13,6 +13,7 @@
 | Text | **8 pt or 10 pt** | 8 pt: ticks, legend, notes, captions, and value labels; 10 pt: axis titles, units, and key statistics |
 | Canvas | **Final printed size, 1:1** | Use measured canvases for vertical bars (§3.3) and enrichment (§6.3); start other panels at 65 x 65 mm |
 | Output master | **Vector SVG** | Never rescale the exported SVG later |
+| Artwork | **One top-level `<g>`** | All panels together, no subgroups, clipping paths or masks |
 
 Sub- and superscripts use **0.7 x** the base size: 7 pt with 10 pt text and
 5.6 pt with 8 pt text. The checker recognises these reduced sizes separately.
@@ -393,6 +394,15 @@ ft.save(fig, "fig")
 - `fig.png` as a 600 dpi preview;
 - a style-check result that must end with `result : OK`.
 
+The SVG exporter merges multiline labels first, then moves transforms onto the
+individual objects in paint order. A single root-level `<defs>` holds styles
+and shared marker paths. At panel edges, `skia-pathops` intersects painted
+geometry with the boundary. Fully hidden marks disappear. A cut stroke becomes
+a filled vector outline separate from the fill, with its original width recorded
+for validation. Ordinary strokes stay editable as strokes. If a label would be
+cut, move it inside the panel or explicitly position it outside with
+`clip_on=False`. Export fails before replacing either file in that case.
+
 For dense scatter:
 
 ```python
@@ -483,6 +493,8 @@ preserves the previous pair. A failure replacing the PNG rolls the SVG back.
 13. Deliver the SVG and the generating script; keep PNG only as a preview.
 14. `scripts/svg_text_check.py` reports every label as Illustrator-friendly
     continuous text (one `<text>` per source label, no per-glyph position lists).
+15. The SVG contains one top-level artwork group, no other `<g>` elements,
+    and no clipping paths, masks or dangling marker references.
 
 ## 11. Extended chart conventions
 

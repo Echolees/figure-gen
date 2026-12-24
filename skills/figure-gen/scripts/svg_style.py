@@ -10,6 +10,7 @@ Rules enforced
 * text is 8 pt (ticks, legend, notes, value labels) or 10 pt (axis titles,
   key annotations)
 * font family is the Arial stack
+* one top-level artwork group, no nested groups, clipping paths or masks
 * no embedded raster images, filters or opacity for final artwork
 
 Usage
@@ -28,6 +29,9 @@ import os
 import re
 import sys
 import xml.etree.ElementTree as ET
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets"))
+from svg_flatten import structure_issues
 
 SVG_NS = "http://www.w3.org/2000/svg"
 XLINK_NS = "http://www.w3.org/1999/xlink"
@@ -242,6 +246,10 @@ def audit(path):
             opacities += 1
         stroke = (state.get("stroke") or "").strip().lower()
         sw = state.get("stroke-width")
+        if stroke in ("", "none") and el.get("data-stroke-width") is not None:
+            # The visible part of a stroke cut by the panel is a filled path.
+            sw = el.get("data-stroke-width")
+            stroke = el.get("fill")
         opacity = state.get("stroke-opacity")
         try:
             stroke_hidden = opacity is not None and float(str(opacity).strip()) <= 0
@@ -299,6 +307,8 @@ def audit(path):
     def issue(severity, code, message):
         issues.append({"severity": severity, "code": code, "message": message})
 
+    for problem in structure_issues(root):
+        issue("error", "structure", problem)
     for note in canvas.notes:
         issue("error" if "undefined" in note else "warn", "canvas", note)
     if not canvas.viewbox:

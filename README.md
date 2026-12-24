@@ -7,13 +7,22 @@ multiples, and whole-cell pathway maps share one visual contract.
 
 Every delivered SVG is generated at its final printed size and checked for
 strokes, typography, canvas geometry, embedded raster images, and elements
-outside the canvas. Source Matplotlib labels are normalized into continuous
-SVG text objects so they remain editable in Illustrator.
+outside the canvas. One ungroup operation in Illustrator exposes the artwork
+for the whole figure. Labels stay editable, including wrapped lines and math.
+No nested groups, clipping paths or masks remain.
 
 Preview files live in
 [`skills/figure-gen/assets/previews/`](skills/figure-gen/assets/previews/).
 
 ## Install
+
+In the Python environment used to draw figures, install the plotting dependencies.
+Existing installations with Matplotlib and NumPy only need `skia-pathops` for
+vector clipping. Statistical examples and regression tests also use SciPy.
+
+```sh
+python -m pip install matplotlib numpy pillow scipy skia-pathops
+```
 
 ### Option 1: Codex skill installer
 
@@ -59,6 +68,7 @@ figure-gen/
         |   |-- figure_gen_palette.py
         |   |-- figure_gen_template.py
         |   |-- figure_gen_style.mplstyle
+        |   |-- svg_flatten.py
         |   |-- svg_layout.py
         |   |-- svg_text.py
         |   |-- examples/
@@ -87,7 +97,7 @@ figure-gen/
 | Significance | A 0.5 pt rule spanning the bars actually compared, star anchored on glyph ink, no end stubs, error bars above jittered points |
 | Panel letters | **Never used**; identify panels by axis titles, semantics, and position |
 | Illustrator text | One `<text>` object per source label; multi-line labels use `<tspan>` and never contain per-glyph position lists |
-| Export | Vector SVG at final size plus a 600 dpi PNG preview |
+| Export | One top-level `<g>` for the entire SVG, no clipping paths or masks, plus a 600 dpi PNG preview |
 
 The complete execution contract is
 [`skills/figure-gen/references/svg_spec.md`](skills/figure-gen/references/svg_spec.md).
@@ -119,9 +129,7 @@ There are 20 runnable templates:
 | `ex19_grouped_bar_rules.py` | content-sized | Grouped bars with comparison rules |
 | `ex20_cell_pathway_map.py` | 178.4 x 177.7 | Whole-cell pathway overview |
 
-The examples use Matplotlib, NumPy and Pillow. Statistical examples and the
-regression suite also use SciPy. Tested with Python 3.12, Matplotlib 3.9 and
-SciPy 1.13.
+Tested with Python 3.12, Matplotlib 3.9, SciPy 1.13 and skia-pathops 0.9.2.
 
 Run an example:
 
@@ -157,6 +165,7 @@ python skills/figure-gen/scripts/check_figures.py "figures/*.svg" `
 
 The checker rejects:
 
+- extra groups, artwork outside the group, masks, clipping paths and unresolved marker references
 - non-contract stroke widths or font sizes;
 - non-Arial font stacks;
 - missing physical dimensions or a stretched viewBox;

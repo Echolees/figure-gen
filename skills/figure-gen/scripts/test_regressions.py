@@ -15,7 +15,7 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 sys.path.insert(0, str(ASSETS))
 import figure_gen_template as ft
 import figure_gen_palette as fp
-from svg_layout import inspect_layout, inspect_legends
+from svg_layout import _transform, inspect_layout, inspect_legends
 from svg_text import inspect_svg_text, normalize_svg_text
 import check_figures
 
@@ -62,6 +62,113 @@ class RegressionTests(unittest.TestCase):
         svg.write_text(svg.read_text(encoding="utf-8").replace(">10</tspan>", ">1</tspan>"),
                        encoding="utf-8")
         self.assertTrue(inspect_svg_text(svg))
+
+    def test_single_group_and_editable_labels(self):
+        for check in (True, False):
+            with self.subTest(check=check):
+                fig = plot()
+                fig.axes[0].set_ylabel(r"$R^2$")
+                fig.text(.4, .985, "first\nsecond", va="top")
+                svg, _ = ft.save(fig, self.stem, check=check, quiet=True, dpi=72)
+                parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
+                tree = ET.parse(svg, parser=parser)
+                group = tree.find("{*}g")
+                self.assertIsNotNone(group)
+                self.assertEqual(tree.findall(".//{*}g"), [group])
+                for kind in ("clipPath", "mask"):
+                    self.assertFalse(tree.findall(".//{*}" + kind))
+                for node in tree.iter():
+                    self.assertFalse({"clip-path", "mask"} & node.attrib.keys())
+                labels = {"".join(t.itertext()): t for t in group.findall("{*}text")}
+                self.assertEqual([t.text for t in labels["firstsecond"]], ["first", "second"])
+                math = labels["R2"]
+                rotation = _transform(math.get("transform", "")).get_matrix()[:2, 0]
+                np.testing.assert_allclose(rotation, [0, -1], atol=1e-6)
+                self.assertFalse(inspect_svg_text(svg))
+                # The source comment must still validate its label after removing wrappers.
+                math[0].text = "Q"
+                tree.write(svg, encoding="utf-8")
+                self.assertTrue(inspect_svg_text(svg))
+
+    def test_clipped_line_and_markers(self):
+        from fontTools.pens.boundsPen import BoundsPen
+        from fontTools.pens.transformPen import TransformPen
+        from fontTools.svgLib.path import parse_path
+
+        fig = ft.new_figure(65, 65)
+        fig.set_frameon(False)
+        ax = ft.panel(fig, 65, 65, 13, 14, 42, 42)
+        ax.set_axis_off()
+        ax.set(xlim=(0, 1), ylim=(0, 1))
+        ax.plot([-.1, 1.1], [.5, .5], color=fp.PAIRS["blue"]["edge"])
+        # One half-disk on the left edge and one invisible disk in the top margin.
+        ax.scatter([0, .5], [.75, 1.08], s=64, linewidths=0, color=fp.PAIRS["red"]["fill"])
+        svg, _ = ft.save(fig, self.stem, quiet=True, dpi=72)
+        tree = ET.parse(svg)
+        pen = BoundsPen(None)
+        for node in tree.find("{*}g"):
+            transform = _transform(node.get("transform", ""))
+            if node.tag.endswith("}use"):
+                ref = node.get("{http://www.w3.org/1999/xlink}href", node.get("href"))
+                transform.translate(float(node.get("x", 0)), float(node.get("y", 0)))
+                node = tree.find(f".//*[@id='{ref[1:]}']")
+            if node.get("d"):
+                parse_path(node.get("d"), TransformPen(pen, transform.to_values()))
+        # Include the half-disk, but no geometry beyond the physical panel edges.
+        left, top, right, bottom = pen.bounds
+        pt = 72 / 25.4
+        np.testing.assert_allclose([left, top, right], [13*pt, 19.5*pt - 4, 55*pt], atol=.001)
+        self.assertAlmostEqual(bottom, 30*pt, delta=.251)  # centreline or outlined stroke
+
+    def test_clipped_translucent_patch(self):
+        from matplotlib.patches import Rectangle
+        fig = ft.new_figure(65, 65)
+        ax = ft.panel(fig, 65, 65, 13, 14, 42, 42)
+        ax.set_axis_off()
+        for left in (-.2, 1.1):
+            ax.add_patch(Rectangle((left, .2), .5, .6, alpha=.75, lw=.5,
+                                   facecolor=fp.PAIRS["blue"]["fill"],
+                                   edgecolor=fp.PAIRS["blue"]["edge"]))
+        svg, _ = ft.save(fig, self.stem, allow_opacity=True, quiet=True, dpi=72)
+        painted = ET.parse(svg).findall(".//{*}path[@opacity]")
+        self.assertEqual(len(painted), 2)  # One visible fill and its clipped outline.
+        self.assertTrue(all(float(p.get("opacity")) == .75 for p in painted))
+        self.assertEqual({p.get("fill") for p in painted},
+                         {fp.PAIRS["blue"][k].lower() for k in ("fill", "edge")})
+
+    def test_cut_text_preserves_previous_export(self):
+        targets = [Path(p) for p in ft.save(plot(), self.stem, quiet=True, dpi=72)]
+        before = [p.read_bytes() for p in targets]
+        fig = plot()
+        ax = fig.axes[0]
+        ax.text(.98, .5, "partially clipped", transform=ax.transAxes, clip_on=True)
+        with self.assertRaisesRegex(ValueError, "editable text"):
+            ft.save(fig, self.stem, check=False, quiet=True, dpi=72)
+        self.assertEqual([p.read_bytes() for p in targets], before)
+
+    def test_empty_flattened_axes_rejected(self):
+        fig = plot()
+        fig.axes[0].clear()
+        svg, _ = ft.save(fig, self.stem, check=False, quiet=True, dpi=72)
+        self.assertTrue(any("no visible data" in issue for issue in inspect_layout(svg)))
+
+    def test_batch_rejects_groups_clips_and_masks(self):
+        svg, _ = ft.save(plot(), self.stem, quiet=True, dpi=72)
+        tree = ET.parse(svg)
+        group = tree.find("{*}g")
+        with patch("builtins.print"):
+            self.assertEqual(check_figures.main([svg]), 0)
+            for tag in ("g", "clipPath", "mask"):
+                with self.subTest(tag=tag):
+                    extra = ET.SubElement(group, "{http://www.w3.org/2000/svg}" + tag)
+                    tree.write(svg, encoding="utf-8")
+                    self.assertNotEqual(check_figures.main([svg]), 0)
+                    group.remove(extra)
+            for attr, value in (("clip-path", "url(#missing)"), ("style", "mask: url(#missing)")):
+                group.set(attr, value)
+                tree.write(svg, encoding="utf-8")
+                self.assertNotEqual(check_figures.main([svg]), 0)
+                del group.attrib[attr]
 
     def test_km_ties_and_logrank(self):
         d = example(8)
